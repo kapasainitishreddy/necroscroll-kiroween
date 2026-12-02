@@ -15,6 +15,3 @@ body{background:#05090e;color:#eeeae4}.topbar{background:#080d13;border-color:#f
 .memory-card.absence .mc-icon{color:#8a6f52}
 @keyframes memory-dissolve{0%{opacity:1;filter:none}55%{opacity:.85}100%{opacity:.38;filter:grayscale(.9) blur(1.2px)}}
 @media (prefers-reduced-motion: reduce){.memory-card.given .mc-name{animation:none;opacity:.45;filter:grayscale(.9)}}
-
-/* Accessibility: Cost summary at top of price scene, visually subtle but announced to screen readers */
-.a11y-cost-summary{display:block;font-size:13px;color:#a8b3ae;margin:0 0 12px 0;line-height:1.5;border-left:2px solid #5a7a6e;padding-left:12px}
