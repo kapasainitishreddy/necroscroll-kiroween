@@ -1,0 +1,328 @@
+{
+  "schema": "kiroween-media-review-v1",
+  "note": "Exact-byte inventory for NecroScroll media. The source records cover the project icon, audio and Firefly scene illustrations. The source log records the original prompts and PNG hashes.",
+  "assets": [
+    {
+      "path": "icon.svg",
+      "sha256": "909c134dd78c590c04f7e0e05e286798c66cd7e3f6b8256695207e4b3e473eb2",
+      "bytes": 244,
+      "kind": "vector-source",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "reviewedBy": "Automated build-origin technical review (generated artifact; not owner rights attestation)",
+      "reviewedAt": "2026-11-21T00:00:00.000Z",
+      "inputRights": "Original standalone SVG from a constant inline vector path in the project packaging source. It embeds no raster artwork.",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/icon.svg",
+          "note": "Tracked SVG in the first NecroScroll standalone source commit. The manifest ties that source to the packaged bytes."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ]
+    },
+    {
+      "path": "necroscroll/assets/audio/chapter-open.ogg",
+      "sha256": "953390534377222bee89ac8cd9e60a58fdc037c71a4d7c18c43cd647c7f34ba8",
+      "bytes": 8273,
+      "kind": "audio",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "reviewedBy": "Assistant source/license verification 2026-11-30 (inventory record, not owner rights attestation)",
+      "reviewedAt": "2026-12-01T00:24:00.000Z",
+      "inputRights": "CC0 1.0 public-domain dedication by Kenney (kenney.nl), pack 'RPG Audio', original file 'bookOpen.ogg'. The pack's own License.txt permits personal, educational and commercial use, credit optional. Served bytes are the unmodified official-pack file under a new filename.",
+      "evidence": [
+        {
+          "url": "https://kenney.nl/assets/rpg-audio",
+          "note": "Official Kenney pack page, labeled CC0 License; zip downloaded 2026-11-30 through kenney.nl's own download gateway; pack License.txt retained in the private archive."
+        },
+        {
+          "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "note": "CC0 1.0 public-domain dedication referenced by the pack License.txt."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ]
+    },
+    {
+      "path": "necroscroll/assets/audio/light-low.ogg",
+      "sha256": "b36df26160e9288c6b1a57554ad66346d9eda0fab88ff95dc3ccdd370825eaee",
+      "bytes": 5521,
+      "kind": "audio",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "reviewedBy": "Assistant source verification 2026-12-01 (inventory record, not owner rights attestation)",
+      "reviewedAt": "2026-12-01T19:45:00.000Z",
+      "inputRights": "Original synthesized audio made for this project by the assistant with a signal generator (a low pulsing sine tone); no third-party recording or sample is used.",
+      "evidence": [
+        {
+          "url": "https://ffmpeg.org/ffmpeg-filters.html#sine",
+          "note": "Generated locally with the ffmpeg sine source and basic filters; no input audio."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ]
+    },
+    {
+      "path": "necroscroll/assets/audio/memory-gone.ogg",
+      "sha256": "a81f6cb8df3db2e0b9cd30e8e34bb89bce6042c88e2db4f60a5b9730f0f752cd",
+      "bytes": 6341,
+      "kind": "audio",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "reviewedBy": "Assistant source verification 2026-12-01 (inventory record, not owner rights attestation)",
+      "reviewedAt": "2026-12-01T19:45:00.000Z",
+      "inputRights": "Original synthesized audio made for this project by the assistant with a signal generator (a low descending sine tone with echo); no third-party recording or sample is used.",
+      "evidence": [
+        {
+          "url": "https://ffmpeg.org/ffmpeg-filters.html#sine",
+          "note": "Generated locally with the ffmpeg sine source and basic filters; no input audio."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ]
+    },
+    {
+      "path": "necroscroll/assets/audio/memory-return.ogg",
+      "sha256": "314e0690f6ad85f7627637e3f3bc5ea7603f241a3808884754d6ae4d9b633d8c",
+      "bytes": 6069,
+      "kind": "audio",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "reviewedBy": "Assistant source verification 2026-12-01 (inventory record, not owner rights attestation)",
+      "reviewedAt": "2026-12-01T19:45:00.000Z",
+      "inputRights": "Original synthesized audio made for this project by the assistant with a signal generator (a soft rising sine chime with echo); no third-party recording or sample is used.",
+      "evidence": [
+        {
+          "url": "https://ffmpeg.org/ffmpeg-filters.html#sine",
+          "note": "Generated locally with the ffmpeg sine source and basic filters; no input audio."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ]
+    },
+    {
+      "path": "necroscroll/assets/audio/page-turn.ogg",
+      "sha256": "fa81ac2fedc8c641661b87e349630a36c9800e795e0c800e029214efdbe26a7d",
+      "bytes": 18248,
+      "kind": "audio",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "reviewedBy": "Assistant source/license verification 2026-11-30 (inventory record, not owner rights attestation)",
+      "reviewedAt": "2026-12-01T00:24:00.000Z",
+      "inputRights": "CC0 1.0 public-domain dedication by Kenney (kenney.nl), pack 'RPG Audio', original file 'bookFlip1.ogg'. The pack's own License.txt permits personal, educational and commercial use, credit optional. Served bytes are the unmodified official-pack file under a new filename.",
+      "evidence": [
+        {
+          "url": "https://kenney.nl/assets/rpg-audio",
+          "note": "Official Kenney pack page, labeled CC0 License; zip downloaded 2026-11-30 through kenney.nl's own download gateway; pack License.txt retained in the private archive."
+        },
+        {
+          "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "note": "CC0 1.0 public-domain dedication referenced by the pack License.txt."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ]
+    },
+    {
+      "path": "necroscroll/assets/chapter2-1.png",
+      "sha256": "b16cfe2159efd56e66304abc1eeb7eee81f8bdd1f5a46fb053ddee5a899380bb",
+      "bytes": 1450003,
+      "kind": "raster",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "inputRights": "Assistant-generated artwork created 2026-11-30 with Adobe Firefly Image 5, text-to-image at 1K resolution, no reference or image inputs; prompts written from this project's own story and battle-event text. Adobe's Firefly FAQ permits commercial use of outputs from features without the beta label; Image 5 showed no beta label at generation time. Served PNG bytes preserved unmodified, including embedded Content Credentials (C2PA).",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/docs/art-replacement-2026-11-30/RECORD.md",
+          "note": "The tracked generation log identifies ns-scene1, its original prompt, byte length and SHA-256. This record pins the unmodified PNG."
+        },
+        {
+          "url": "https://helpx.adobe.com/firefly/faq.html",
+          "note": "Adobe Firefly FAQ: outputs from features without the beta label may be used in commercial projects. Image 5 showed no beta label on the generation surface at generation time (2026-11-30)."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ],
+      "reviewedBy": "Assistant review, factual record; not owner or human rights attestation",
+      "reviewedAt": "2026-11-30T12:55:00.000Z"
+    },
+    {
+      "path": "necroscroll/assets/chapter2-2.png",
+      "sha256": "97ccc822c5bac64c2ca136f818825193b97b7acf354432a1467ccf138f42b238",
+      "bytes": 1577217,
+      "kind": "raster",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "inputRights": "Assistant-generated artwork created 2026-11-30 with Adobe Firefly Image 5, text-to-image at 1K resolution, no reference or image inputs; prompts written from this project's own story and battle-event text. Adobe's Firefly FAQ permits commercial use of outputs from features without the beta label; Image 5 showed no beta label at generation time. Served PNG bytes preserved unmodified, including embedded Content Credentials (C2PA).",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/docs/art-replacement-2026-11-30/RECORD.md",
+          "note": "The tracked generation log identifies ns-scene2, its original prompt, byte length and SHA-256. This record pins the unmodified PNG."
+        },
+        {
+          "url": "https://helpx.adobe.com/firefly/faq.html",
+          "note": "Adobe Firefly FAQ: outputs from features without the beta label may be used in commercial projects. Image 5 showed no beta label on the generation surface at generation time (2026-11-30)."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ],
+      "reviewedBy": "Assistant review, factual record; not owner or human rights attestation",
+      "reviewedAt": "2026-11-30T12:55:00.000Z"
+    },
+    {
+      "path": "necroscroll/assets/chapter2-3.png",
+      "sha256": "7ac6cdd3f888d05632872828b1d54a23bf564ca6eb13ba049dfcb6f01b7dd234",
+      "bytes": 1333241,
+      "kind": "raster",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "inputRights": "Assistant-generated artwork created 2026-11-30 with Adobe Firefly Image 5, text-to-image at 1K resolution, no reference or image inputs; prompts written from this project's own story and battle-event text. Adobe's Firefly FAQ permits commercial use of outputs from features without the beta label; Image 5 showed no beta label at generation time. Served PNG bytes preserved unmodified, including embedded Content Credentials (C2PA).",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/docs/art-replacement-2026-11-30/RECORD.md",
+          "note": "The tracked generation log identifies ns-scene3, its original prompt, byte length and SHA-256. This record pins the unmodified PNG."
+        },
+        {
+          "url": "https://helpx.adobe.com/firefly/faq.html",
+          "note": "Adobe Firefly FAQ: outputs from features without the beta label may be used in commercial projects. Image 5 showed no beta label on the generation surface at generation time (2026-11-30)."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ],
+      "reviewedBy": "Assistant review, factual record; not owner or human rights attestation",
+      "reviewedAt": "2026-11-30T12:55:00.000Z"
+    },
+    {
+      "path": "necroscroll/assets/chapter2-4.png",
+      "sha256": "a1b083f1cb73c55c8818bf74782985209fcd1c1731a7325ed57ea54e64b197f7",
+      "bytes": 1246151,
+      "kind": "raster",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "inputRights": "Assistant-generated artwork created 2026-11-30 with Adobe Firefly Image 5, text-to-image at 1K resolution, no reference or image inputs; prompts written from this project's own story and battle-event text. Adobe's Firefly FAQ permits commercial use of outputs from features without the beta label; Image 5 showed no beta label at generation time. Served PNG bytes preserved unmodified, including embedded Content Credentials (C2PA).",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/docs/art-replacement-2026-11-30/RECORD.md",
+          "note": "The tracked generation log identifies ns-scene4, its original prompt, byte length and SHA-256. This record pins the unmodified PNG."
+        },
+        {
+          "url": "https://helpx.adobe.com/firefly/faq.html",
+          "note": "Adobe Firefly FAQ: outputs from features without the beta label may be used in commercial projects. Image 5 showed no beta label on the generation surface at generation time (2026-11-30)."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ],
+      "reviewedBy": "Assistant review, factual record; not owner or human rights attestation",
+      "reviewedAt": "2026-11-30T12:55:00.000Z"
+    },
+    {
+      "path": "necroscroll/assets/chapter2-5.png",
+      "sha256": "cc6c8daf83218caca30466d85277dc4070cd879fd58ce87e8948111ec7c09677",
+      "bytes": 1039137,
+      "kind": "raster",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "inputRights": "Assistant-generated artwork created 2026-11-30 with Adobe Firefly Image 5, text-to-image at 1K resolution, no reference or image inputs; prompts written from this project's own story and battle-event text. Adobe's Firefly FAQ permits commercial use of outputs from features without the beta label; Image 5 showed no beta label at generation time. Served PNG bytes preserved unmodified, including embedded Content Credentials (C2PA).",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/docs/art-replacement-2026-11-30/RECORD.md",
+          "note": "The tracked generation log identifies ns-scene5, its original prompt, byte length and SHA-256. This record pins the unmodified PNG."
+        },
+        {
+          "url": "https://helpx.adobe.com/firefly/faq.html",
+          "note": "Adobe Firefly FAQ: outputs from features without the beta label may be used in commercial projects. Image 5 showed no beta label on the generation surface at generation time (2026-11-30)."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ],
+      "reviewedBy": "Assistant review, factual record; not owner or human rights attestation",
+      "reviewedAt": "2026-11-30T12:55:00.000Z"
+    },
+    {
+      "path": "necroscroll/assets/chapter2-6.png",
+      "sha256": "48f93956df059c71595bcc8a78e96d96b28636687517b0995539694030efcbb9",
+      "bytes": 1537537,
+      "kind": "raster",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "inputRights": "Assistant-generated artwork created 2026-11-30 with Adobe Firefly Image 5, text-to-image at 1K resolution, no reference or image inputs; prompts written from this project's own story and battle-event text. Adobe's Firefly FAQ permits commercial use of outputs from features without the beta label; Image 5 showed no beta label at generation time. Served PNG bytes preserved unmodified, including embedded Content Credentials (C2PA).",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/docs/art-replacement-2026-11-30/RECORD.md",
+          "note": "The tracked generation log identifies ns-scene6, its original prompt, byte length and SHA-256. This record pins the unmodified PNG."
+        },
+        {
+          "url": "https://helpx.adobe.com/firefly/faq.html",
+          "note": "Adobe Firefly FAQ: outputs from features without the beta label may be used in commercial projects. Image 5 showed no beta label on the generation surface at generation time (2026-11-30)."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ],
+      "reviewedBy": "Assistant review, factual record; not owner or human rights attestation",
+      "reviewedAt": "2026-11-30T12:55:00.000Z"
+    },
+    {
+      "path": "necroscroll/assets/chapter2-7.png",
+      "sha256": "9f3fc9c6f867c6ad985843cf056a872c02a60002bab83f66ab635bce39953d4d",
+      "bytes": 1286026,
+      "kind": "raster",
+      "embeddedImages": 0,
+      "status": "reviewed",
+      "inputRights": "Assistant-generated artwork created 2026-11-30 with Adobe Firefly Image 5, text-to-image at 1K resolution, no reference or image inputs; prompts written from this project's own story and battle-event text. Adobe's Firefly FAQ permits commercial use of outputs from features without the beta label; Image 5 showed no beta label at generation time. Served PNG bytes preserved unmodified, including embedded Content Credentials (C2PA).",
+      "evidence": [
+        {
+          "url": "https://github.com/kapasainitishreddy/necroscroll-kiroween/blob/dc14e5933327a54bfae196c10536d1c43e27861d/docs/art-replacement-2026-11-30/RECORD.md",
+          "note": "The tracked generation log identifies ns-scene7, its original prompt, byte length and SHA-256. This record pins the unmodified PNG."
+        },
+        {
+          "url": "https://helpx.adobe.com/firefly/faq.html",
+          "note": "Adobe Firefly FAQ: outputs from features without the beta label may be used in commercial projects. Image 5 showed no beta label on the generation surface at generation time (2026-11-30)."
+        }
+      ],
+      "usageScopes": [
+        "public-source",
+        "working-demo",
+        "demo-video"
+      ],
+      "reviewedBy": "Assistant review, factual record; not owner or human rights attestation",
+      "reviewedAt": "2026-11-30T12:55:00.000Z"
+    }
+  ]
+}
