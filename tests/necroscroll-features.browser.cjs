@@ -136,12 +136,12 @@ async function runTwoAndCompare(page) {
   assert.match(comparison, /The Living Chorus \/ The Silent Price/);
   assert.match(comparison, /The Last Bell/);
   assert.match(comparison, /Only in A/);
-  assert.match(comparison, /Seven Shelves, One Missing/);
+  assert.match(comparison, /The Hand Between the Lines/);
   assert.match(comparison, /Only in B/);
   assert.match(comparison, /A Crown That Remembers/);
   assert.match(comparison, /Peace Without Memory/);
   const secondRun = await page.locator('#journalRuns .journal-run').nth(1).textContent();
-  assert.doesNotMatch(secondRun, /Seven Shelves, One Missing/);
+  assert.doesNotMatch(secondRun, /The Hand Between the Lines/);
   assert.match(secondRun, /The page with one name/);
   assert.doesNotMatch(secondRun, /The Keeper’s hand/);
   assert.doesNotMatch(secondRun, /The name in the margin/);
