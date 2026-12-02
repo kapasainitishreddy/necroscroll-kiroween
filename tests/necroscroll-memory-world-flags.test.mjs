@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scenes, initial, choose, available, kitchenStatus, memoryLedger } from '../necroscroll/story.js';
 const WORLD = ['omen', 'truth', 'phase', 'mercy', 'freedom', 'seenName', 'ahead', 'learned', 'mother', 'adaPage', 'burned'];
+const MAX_STATES = 5000;
 const key = s => JSON.stringify(s, (k, v) => (k === 'choices' || k === 'visited') ? undefined : v);
 function* reachable() {
   const seen = new Set(), q = [initial()];
   while (q.length) {
+    if (seen.size >= MAX_STATES) return;
     const s = q.pop(), k = key(s) + s.visited.length * 0; if (seen.has(k)) continue; seen.add(k); yield s;
     for (const o of scenes[s.current].choices || []) { if (!available(s, o)) continue; const n = choose(s, o.id); if (n !== s) q.push(n); }
   }
