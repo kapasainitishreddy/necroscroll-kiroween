@@ -200,3 +200,15 @@ export function returnToBookmark(state,b){
  if(!validBookmarks([b],state).length)return state;
  return replayChoices(state.choices.slice(0,b.step));
 }
+
+/** Every ending the story can reach, in reading order. A test walks all reachable states to keep this list exact. */
+export const ENDING_SLOTS=[
+ {chapter:1,title:'The Keeper of Names'},{chapter:1,title:'Mercy After Command'},{chapter:1,title:'The Quiet Road'},{chapter:1,title:'The Night Regent'},{chapter:1,title:'The Unwritten Oath'},
+ {chapter:2,title:'The Closed Account'},{chapter:2,title:'The Keeper of the Ledger'},{chapter:2,title:'The Open Door'},
+ {chapter:3,title:'The Silent Price'},{chapter:3,title:'The Living Chorus'},{chapter:3,title:'The Ledger’s Heir'}];
+/** Shelf view: found endings show their title, the rest stay hidden behind their chapter. Unknown or repeated saved titles are ignored. */
+export function endingShelfView(found){
+ const have=new Set((Array.isArray(found)?found:[]).filter(t=>typeof t==='string'));
+ const slots=ENDING_SLOTS.map(s=>have.has(s.title)?{chapter:s.chapter,title:s.title,found:true}:{chapter:s.chapter,title:null,found:false});
+ return {found:slots.filter(s=>s.found).length,total:slots.length,slots};
+}

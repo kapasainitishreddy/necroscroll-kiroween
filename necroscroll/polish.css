@@ -46,3 +46,6 @@ body.reading-mode[data-product="necroscroll"]::after{display:none}
 #sceneIndexBody{margin:6px 0 2px;padding-left:22px;font-size:13px;line-height:1.7}#sceneIndexBody .faded{opacity:.75}#sceneIndexBody .faded-title{letter-spacing:.08em;filter:blur(.6px)}#sceneIndexBody small{opacity:.8;margin-left:6px}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #bookmarkList{list-style:none;padding:0;margin:8px 0 2px}#bookmarkList li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;font-size:13px}#bookmarkList li span{flex:1 1 140px}#bookmarkHere,#bookmarkList .btn{min-height:44px}
 #sceneIndex .row{margin-top:12px}#sceneIndexBody{margin-bottom:6px}
+
+/* Ending shelf */
+.ending-shelf .shelf-count{display:block;margin-bottom:6px}.shelf-slots{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.shelf-slots li{font-size:12px;padding:5px 10px;border:1px solid #2e4650;border-radius:999px;letter-spacing:.02em}.shelf-slots li.found{color:#d9e8e4;border-color:#6fa89b}.shelf-slots li.hidden{color:#8fa4ad;font-variant-numeric:tabular-nums}

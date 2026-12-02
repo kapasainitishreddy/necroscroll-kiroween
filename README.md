@@ -17,7 +17,7 @@ Art, readable long-form typography, tactility, animation and meaning are integra
 1. Open `/necroscroll/` and read the first scene.
 2. Choose to follow the bell or warning, then investigate the cathedral.
 3. When you reach the sigil, **hold to summon** Ada or enter the shadow passage. Tap-to-cast is available for accessibility.
-4. Choose how to treat the summoned knight. Unlock the available ending(s), revisit choices and inspect the ending collection.
+4. Choose how to treat the summoned knight. Unlock the available ending(s), revisit choices and inspect the ending shelf (11 endings across three chapters; found ones show their title, the rest stay hidden behind their chapter).
 5. **Export journey**, undo, restart or restore a saved sequence.
 
 ## What's implemented
