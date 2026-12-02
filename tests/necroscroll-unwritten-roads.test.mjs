@@ -151,3 +151,10 @@ test('an ending offers the explorer and the styles stay responsive with 44px tar
   assert.match(css, /\.road-take\{[^}]*min-height:44px/);
   assert.match(css, /@media\(max-width:520px\)\{\.unwritten-roads/);
 });
+test('road action labels do not instruct a hold for the single-activation explorer button', () => {
+  const start = app.indexOf('function renderRoads');
+  const end = app.indexOf('function takeAnotherRoad');
+  const block = app.slice(start, end);
+  assert.ok(!block.includes('Hold instead:'), 'the explorer button is activated by click, not a hold');
+  assert.match(block, /button\.textContent='Take the road: '\+alt\.label/);
+});

@@ -25,7 +25,7 @@ function renderRoads(roads=unwrittenRoads(state)){
   for(const alt of road.alternatives){
    const button=document.createElement('button');button.type='button';button.className='btn ghost road-take';
    button.dataset.roadStep=String(road.step);button.dataset.roadChoice=alt.id;
-   button.textContent=(alt.hold?'Hold instead: ':'Take the road: ')+alt.label;
+   button.textContent='Take the road: '+alt.label;
    button.addEventListener('click',()=>takeAnotherRoad(road.step,alt.id));
    alternatives.append(button);
   }
