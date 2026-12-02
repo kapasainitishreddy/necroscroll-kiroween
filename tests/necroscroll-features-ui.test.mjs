@@ -62,5 +62,7 @@ test('a local Playwright acceptance script is shipped and documented by filename
   assert.match(script, /BASE_URL/);
   assert.match(script, /reducedMotion: 'reduce'/);
   assert.match(script, /isMobile: true/);
+  assert.match(script, /journalCount\(page, '0 runs'\)/);
+  assert.match(script, /The Silent Price/);
   assert.match(script, /BROWSER_ACCEPTANCE_OK/);
 });

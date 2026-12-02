@@ -1,5 +1,11 @@
 # How NecroScroll used Kiro
 
+## Chapter Three price card · December 2, 2026
+
+Amazon Ergo in Kiro Web added **The Price Paid** to the scene after the bargain. The card names the memory selected, reads the cost from the actual choice, and replays the journey to derive how many memories were left at that moment. Kiro also separated the Chapter Three offer from an earlier guardian choice with a similar name. Its branch added seven regressions and reported 113 passing tests. [Kiro commit](https://github.com/kapasainitishreddy/necroscroll-kiroween/commit/fbd35e3ed4d3c4ab8e182598d3275ce931d153d5) · [Kiro session](https://app.kiro.dev/session/04faf61e-8ac2-48d4-9bb9-e5b1368d9504)
+
+Codex verified hold and keyboard casting, quiet tap casting at 390 pixels, reload, rewind, and a Chapter Three ending. It kept the name on the price card legible after the sacrifice, aligned the action text with the tap setting, and filled the blank narration before the final choice. The existing exhaustive replay test now uses depth-first traversal with the same history and ending assertions.
+
 Private draft for the submission's Kiro fields. Every row says what was used and what was not.
 
 | Kiro feature | Used? | How it was used | Why it mattered / evidence |
@@ -73,3 +79,7 @@ Short reproducible user walkthroughs, design decisions, bounded-state rationale 
 
 ### Credits
 Kiro estimate: approximately 20–40 additional credits for this multi-feature session, within the owner-provided 180 ceiling. Account-meter actual: unavailable in this environment. The estimate is not an account reading and is not added to the earlier 16.21 verified category figure.
+## Private-line merge and terminal-only journal repair (Dec 2, Kiro Web)
+The five prior private commits based at `75d897eda18b0d0a01b8789998be4481b243edcd` and ending at `f9014f3d35f03dfcbb6b6e642ef7d50fdf57e382` were transferred as a data-only base64 Git bundle, decoded from the session record and verified against SHA-256 `5ba05238ea56dda0044fd17746c7760e338f2405bf6dbb776746f9eaa26ac669`. The ref `qa-prior-private-necroscroll` was fetched into a local branch and merged into `feature/unwritten-roads`; the private accessibility work, price-paid card and media provenance are preserved alongside the three newer features. No remote write occurred.
+
+Local Chromium against `3f4daa3` reached Ghost Ink, the real alternate route and wrong-then-right deduction, then failed the old journal count: chapter endings with `continues:true` were archived as completed runs. `runRecord` now returns null for those intermediate endings and `journalView` filters them out of older saves. `tests/necroscroll-journal.test.mjs` adds the intermediate regression. Browser acceptance now asserts 0 runs at both chapter continuations, 1 after the first terminal ending, and 2 after a second run extended through Chapters Two and Three to The Silent Price. The comparison checks only terminal endings and their earned scenes/clues. Full suite after the repair and merge: 151/151.

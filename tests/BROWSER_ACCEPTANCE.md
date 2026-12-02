@@ -33,12 +33,12 @@ The script exits non-zero on failure and prints `BROWSER_ACCEPTANCE_FAIL`. It do
 
 ## What it covers
 
-1. Earn the mother-page clue, open Ghost Ink with a click, follow the hidden route, and return.
+1. Earn the mother-page clue, open Ghost Ink with a click, follow the hidden route, and return. At both chapter continuations, assert the journal still has **0 runs**.
 2. At the Registrar, pin wrong evidence, receive the in-world rejection, then pin the correct pair and open the real route.
-3. Finish the run, verify the ending journal, reload, and verify the run and two board pins persist.
-4. Start a second run with a different ending, compare shared/unique scenes and clues, and reload again.
+3. Finish the terminal ending (**The Living Chorus**), verify the journal has **1 run**, reload, and verify the run and two board pins persist.
+4. Start a second run through Chapters Two and Three to a different terminal ending (**The Silent Price**), asserting the journal stays at 1 run at each intermediate chapter and becomes **2 runs** only at the terminal ending. Compare shared/unique scenes and clues, then reload again.
 5. In a 393×852 touch context with `reducedMotion: 'reduce'`, verify the Ghost Ink panel, no horizontal overflow, a 44px target, and `animation-name: none`.
 
 ## Status in this sandbox
 
-The script was syntax-checked but **not executed here**: the Kiro remote browser cannot reach this sandbox and no local Playwright/Chromium is installed. Codex runs it locally against the exact commit. Do not treat it as a passing browser run until that local output exists.
+The script was syntax-checked but **not executed here**: the Kiro remote browser cannot reach this sandbox and no local Playwright/Chromium is installed. An earlier local Chromium run against `3f4daa3` reached Ghost Ink, the real alternate route and wrong-then-right deduction, then failed the old journal count because chapter continuations were archived as full runs. This revision fixes that product bug and extends the second run to a terminal ending; the new 0/1/2-run assertions must pass locally before browser acceptance is claimed.

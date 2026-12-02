@@ -32,6 +32,10 @@ async function enableTap(page) {
 async function openDetails(page, id) {
   await page.locator('#' + id).evaluate(el => { el.open = true; });
 }
+async function journalCount(page, expected) {
+  await openDetails(page, 'endingJournal');
+  assert.equal((await page.locator('#journalCount').textContent()).trim(), expected);
+}
 async function pin(page, title) {
   const row = page.locator('.evidence-item', { hasText: title });
   await row.locator('.evidence-pin').click();
@@ -43,6 +47,7 @@ async function runOne(page) {
   await enableTap(page);
   for (const id of ['enter', 'study', 'maker', 'raise', 'offer', 'grant', 'release']) await choose(page, id);
   await heading(page, 'A Name Freely Given');
+  await journalCount(page, '0 runs'); // chapter one ending has a continuation: not a full run
   await choose(page, 'continue');
   await choose(page, 'meet');
   await choose(page, 'ask');
@@ -64,6 +69,8 @@ async function runOne(page) {
   await heading(page, 'Who Signs For the Dead');
 
   await choose(page, 'forgive');
+  await heading(page, 'The Door Left Open');
+  await journalCount(page, '0 runs'); // chapter two ending also continues: still not a full run
   await choose(page, 'continue');
   await choose(page, 'enter');
   await choose(page, 'listen');
@@ -116,25 +123,32 @@ async function runTwoAndCompare(page) {
   await enableTap(page);
   for (const id of ['enter', 'descend', 'phase', 'pass', 'bind']) await choose(page, id);
   await heading(page, 'A Crown That Remembers');
-  await openDetails(page, 'endingJournal');
-  assert.equal((await page.locator('#journalCount').textContent()).trim(), '2 runs');
+  await journalCount(page, '1 run'); // intermediate chapter ending must not be archived
+  for (const id of ['continue', 'meet', 'ask', 'burn', 'close']) await choose(page, id);
+  await heading(page, 'Nothing Left Owing');
+  await journalCount(page, '1 run'); // chapter two continuation also stays out
+  for (const id of ['continue', 'enter', 'listen', 'offerBell', 'accept', 'challenge', 'silence']) await choose(page, id);
+  await heading(page, 'Peace Without Memory');
+  await journalCount(page, '2 runs'); // only the terminal ending archives
   await page.locator('#journalRunA').selectOption({ index: 0 });
   await page.locator('#journalRunB').selectOption({ index: 1 });
   const comparison = await page.locator('#journalComparison').textContent();
-  assert.match(comparison, /The Living Chorus \/ The Night Regent/);
+  assert.match(comparison, /The Living Chorus \/ The Silent Price/);
   assert.match(comparison, /The Last Bell/);
   assert.match(comparison, /Only in A/);
   assert.match(comparison, /Seven Shelves, One Missing/);
   assert.match(comparison, /Only in B/);
   assert.match(comparison, /A Crown That Remembers/);
+  assert.match(comparison, /Peace Without Memory/);
   const secondRun = await page.locator('#journalRuns .journal-run').nth(1).textContent();
   assert.doesNotMatch(secondRun, /Seven Shelves, One Missing/);
-  assert.match(secondRun, /No clues earned/);
+  assert.match(secondRun, /The page with one name/);
+  assert.doesNotMatch(secondRun, /The Keeper’s hand/);
+  assert.doesNotMatch(secondRun, /The name in the margin/);
 
   await page.reload();
-  await openDetails(page, 'endingJournal');
-  assert.equal((await page.locator('#journalCount').textContent()).trim(), '2 runs');
-  assert.match(await page.locator('#journalComparison').textContent(), /The Living Chorus \/ The Night Regent/);
+  await journalCount(page, '2 runs');
+  assert.match(await page.locator('#journalComparison').textContent(), /The Living Chorus \/ The Silent Price/);
 }
 
 async function mobileSmoke(browser, ghostState) {
