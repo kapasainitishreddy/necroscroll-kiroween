@@ -1,5 +1,5 @@
 import {undoable,transition} from '../shared/product-ui/interactions.js';
-import {scenes,initial,choose,available,validateSaved,endingFor,rewind,sceneText,replayChoices,memoryEcho,kitchenStatus,KITCHEN,memoryLedger,journeyRecap,memoryCardFor,chapterIndex,addBookmark,removeBookmark,bookmarkView,returnToBookmark,validBookmarks,endingShelfView,unwrittenRoads,takeRoad} from './story.js';
+import {scenes,initial,choose,available,validateSaved,endingFor,rewind,sceneText,replayChoices,memoryEcho,kitchenStatus,KITCHEN,memoryLedger,journeyRecap,memoryCardFor,chapterIndex,addBookmark,removeBookmark,bookmarkView,returnToBookmark,validBookmarks,endingShelfView,unwrittenRoads,takeRoad,earnedClues,ghostInkFor,INTERPRETATIONS,deductionFor,deductionResponse,runRecord,journalView,compareRuns,JOURNAL_VERSION,CLUES} from './story.js';
 import {load,save,escapeHtml,download,toast} from '../shared/common.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
@@ -9,6 +9,36 @@ const story=document.getElementById('story'),buttons=document.getElementById('cu
 let shelf=load('necroscroll.endings.v1',[]);if(!Array.isArray(shelf))shelf=[];shelf=shelf.filter(x=>typeof x==='string');
 const prefs=load('necroscroll.prefs.v1',{})||{};document.getElementById('tapCasting').checked=prefs.tap===true;document.getElementById('readingMode').checked=prefs.reading===true;document.body.classList.toggle('reading-mode',prefs.reading===true);let readerScale=Number.isFinite(Number(prefs.scale))?Math.max(0.9,Math.min(1.5,Number(prefs.scale))):1;document.body.style.setProperty('--reader-scale',String(readerScale));
 let bookmarks=load('necroscroll.bookmarks.v1',[]);if(!Array.isArray(bookmarks))bookmarks=[];
+const DEDUCTION_KEY='necroscroll.deduction.v1',JOURNAL_KEY='necroscroll.journal.v1';
+const emptyDeduction=()=>({version:1,pins:[],interpretation:null});
+function normalizeDeduction(raw){
+ if(raw==null)return {data:emptyDeduction(),notice:''};
+ if(typeof raw!=='object'||raw.version!==1||!Array.isArray(raw.pins))return {data:emptyDeduction(),notice:'The saved board was unreadable and has been reset.'};
+ const earned=new Set(earnedClues(state).map(c=>c.id));
+ const rawPins=raw.pins.slice(0,32),pins=[...new Set(rawPins.filter(id=>typeof id==='string'&&earned.has(id)))];
+ const interpretation=INTERPRETATIONS.some(i=>i.id===raw.interpretation)?raw.interpretation:null;
+ return {data:{version:1,pins,interpretation},notice:pins.length!==raw.pins.length?'Pins from another journey were set aside.':''};
+}
+function loadDeduction(){
+ let raw;try{const text=localStorage.getItem(DEDUCTION_KEY);raw=text?JSON.parse(text):null;}catch{return {data:emptyDeduction(),notice:'Saved board notes were unavailable.'};}
+ return normalizeDeduction(raw);
+}
+const deductionLoad=loadDeduction();let deduction=deductionLoad.data,deductionNotice=deductionLoad.notice,deductionMessage='',deductionScene=state.current;
+function saveDeduction(){return save(DEDUCTION_KEY,deduction);}
+function readJournal(){
+ let raw;try{const text=localStorage.getItem(JOURNAL_KEY);raw=text?JSON.parse(text):null;}catch{return {view:journalView(null),notice:'The journal could not be read and was reset.'};}
+ const view=journalView(raw);
+ return {view,notice:view.truncated?'Only the 50 most recent verified runs are kept.':view.recovered?'Some journal entries could not be verified and were removed.':''};
+}
+const journalLoad=readJournal();let journal=journalLoad.view,journalNotice=journalLoad.notice,journalSelection={a:null,b:null};
+function saveJournal(){return save(JOURNAL_KEY,{version:JOURNAL_VERSION,runs:journal.runs});}
+function recordCurrentRun(){
+ const record=runRecord(state,Date.now());if(!record||journal.runs.some(run=>run.id===record.id))return;
+ const next=journalView({version:JOURNAL_VERSION,runs:[...journal.runs,record]});journal=next;
+ if(!saveJournal())journalNotice='Journal storage is unavailable; this run will not survive a reload.';
+ else if(next.truncated)journalNotice='Only the 50 most recent verified runs are kept.';
+ else if(next.recovered)journalNotice='Some journal entries could not be verified and were removed.';
+}
 function renderBookmarks(){const ul=document.getElementById('bookmarkList');if(!ul)return;ul.replaceChildren(...bookmarkView(bookmarks,state).map(b=>{const li=document.createElement('li');const label=document.createElement('span');label.textContent=b.faded?(b.number+' ▒▒▒▒▒▒▒▒ (title forgotten)'):(b.number+' '+b.title);const go=document.createElement('button');go.type='button';go.className='btn ghost';go.textContent='Return';go.addEventListener('click',()=>{const previous=structuredClone(state);const next=returnToBookmark(state,b);if(next===state)return;state=next;undoable('Returned to a bookmark',()=>{state=previous;render(true);});render(true);});const rm=document.createElement('button');rm.type='button';rm.className='btn ghost';rm.textContent='Remove';rm.addEventListener('click',()=>{bookmarks=removeBookmark(bookmarks,b.step);save('necroscroll.bookmarks.v1',bookmarks);renderBookmarks();});li.append(label,go,rm);return li;}));}
 function renderRoads(roads=unwrittenRoads(state)){
  const host=document.getElementById('unwrittenRoadsList');if(!host)return;
@@ -41,16 +71,102 @@ function takeAnotherRoad(step,id){
  const heading=story.querySelector('article:last-child h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 }
 function persistReaderPrefs(){prefs.tap=document.getElementById('tapCasting').checked;prefs.reading=document.getElementById('readingMode').checked;prefs.scale=readerScale;save('necroscroll.prefs.v1',prefs);document.body.style.setProperty('--reader-scale',String(readerScale));document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';}
-function sceneHtml(id,index){const sc=scenes[id],last=index===state.visited.length-1;return `<article id="scene-${index}" class="scene ${sc.ending?'outcome':''}"><img loading="${index===0?'eager':'lazy'}" class="scene-image" alt="Original illustrated scene: ${escapeHtml(sc.title)}" src="assets/chapter${sc.chapter===1?1:2}-${sc.image}.png"><div class="scene-content"><span class="scene-number">${escapeHtml(sc.eyebrow)} · ${index+1}</span><h2>${escapeHtml(sc.title)}</h2><p>${escapeHtml(sceneText(id,state))}</p>${memoryEcho(id,state)?`<p class="echo">${escapeHtml(memoryEcho(id,state))}</p>`:''}<blockquote>${escapeHtml(sc.quote)}</blockquote>${memoryCardHtml(id)}</div></article>`;}
+function sceneHtml(id,index){const sc=scenes[id],last=index===state.visited.length-1;return `<article id="scene-${index}" class="scene ${sc.ending?'outcome':''}"><img loading="${index===0?'eager':'lazy'}" class="scene-image" alt="Original illustrated scene: ${escapeHtml(sc.title)}" src="assets/chapter${sc.chapter===1?1:2}-${sc.image}.png"><div class="scene-content"><span class="scene-number">${escapeHtml(sc.eyebrow)} · ${index+1}</span><h2>${escapeHtml(sc.title)}</h2><p>${escapeHtml(sceneText(id,state))}</p>${memoryEcho(id,state)?`<p class="echo">${escapeHtml(memoryEcho(id,state))}</p>`:''}<blockquote>${escapeHtml(sc.quote)}</blockquote>${memoryCardHtml(id)}${ghostInkHtml(id)}</div></article>`;}
 function memoryCardHtml(id){const mc=memoryCardFor(id,state);if(!mc)return '';
  if(mc.role==='absence')return `<div class="memory-card absence" role="note"><span class="mc-icon" aria-hidden="true">◇</span><span>${escapeHtml(mc.name)}: given to the guardian. The story remembers the absence.</span></div>`;
  return `<div class="memory-card ${mc.status}" role="note"><div class="mc-label">${mc.role==='sacrifice'?'THE PRICE':'RETURNED'}</div><div class="mc-name">${escapeHtml(mc.name)}</div><div class="mc-status">${mc.status==='given'?'This memory is gone. Later scenes will echo what is missing; the story does not silently refund it.':'The memory has returned, and later scenes reflect the change.'}</div></div>`;}
+function ghostInkHtml(id){
+ const ghost=ghostInkFor(id,state);if(!ghost)return '';
+ const panelId='ghost-panel-'+id;
+ const action=ghost.used?'<p class="ghost-ink-note">This road is already part of your journey.</p>':ghost.available?`<button type="button" class="btn ghost ghost-route" data-ghost-scene="${id}" data-ghost-choice="${ghost.choice}">Follow the hidden line</button>`:'<p class="ghost-ink-note">The line fades for now.</p>';
+ return `<div class="ghost-ink"><button type="button" class="ghost-ink-toggle" aria-expanded="false" aria-controls="${panelId}">Ghost ink · ${escapeHtml(ghost.title)}</button><div class="ghost-ink-panel" id="${panelId}" hidden><p>${escapeHtml(ghost.text)}</p>${action}</div></div>`;
+}
+function setupGhostInk(){
+ for(const btn of story.querySelectorAll('.ghost-ink-toggle')){btn.addEventListener('click',()=>{const panel=document.getElementById(btn.getAttribute('aria-controls'));if(!panel)return;const open=btn.getAttribute('aria-expanded')==='true';btn.setAttribute('aria-expanded',String(!open));panel.hidden=open;});}
+ for(const btn of story.querySelectorAll('.ghost-route'))btn.addEventListener('click',()=>takeGhostRoute(btn.dataset.ghostScene,btn.dataset.ghostChoice));
+}
+function takeGhostRoute(sceneId,id){
+ if(state.current===sceneId){makeChoice(id);return;}
+ const step=state.choices.map(c=>c.from).lastIndexOf(sceneId);
+ if(step<0)return toast('The hidden line is not open from here.');
+ takeAnotherRoad(step,id);
+}
+function renderDeduction(){
+ const host=document.getElementById('deductionEvidence');if(!host)return;
+ if(deductionScene!==state.current){deductionMessage='';deductionScene=state.current;}
+ const earned=earnedClues(state),earnedIds=new Set(earned.map(c=>c.id));
+ const validPins=deduction.pins.filter(id=>earnedIds.has(id));
+ if(validPins.length!==deduction.pins.length){deduction={...deduction,pins:validPins};saveDeduction();if(!deductionNotice)deductionNotice='Pins from another journey were set aside.';}
+ const count=document.getElementById('deductionCount');if(count)count.textContent=validPins.length+' pinned';
+ const notice=document.getElementById('deductionNotice');if(notice){notice.textContent=deductionNotice;notice.hidden=!deductionNotice;}
+ host.replaceChildren();
+ if(!earned.length){const p=document.createElement('p');p.className='deduction-empty';p.textContent='No evidence yet. Read the pages and follow what they remember.';host.append(p);}
+ for(const clue of earned){
+  const row=document.createElement('div');row.className='evidence-item';
+  const text=document.createElement('div');text.className='evidence-text';
+  const title=document.createElement('strong');title.textContent=clue.title;
+  const detail=document.createElement('span');detail.textContent=clue.detail;
+  text.append(title,detail);
+  const pinned=validPins.includes(clue.id),pin=document.createElement('button');pin.type='button';pin.className='btn ghost evidence-pin';pin.dataset.clue=clue.id;pin.setAttribute('aria-pressed',String(pinned));pin.textContent=pinned?'Pinned':'Pin';
+  pin.addEventListener('click',()=>{const set=new Set(deduction.pins);if(set.has(clue.id))set.delete(clue.id);else set.add(clue.id);deduction={...deduction,pins:[...set]};saveDeduction();renderDeduction();});
+  row.append(text,pin);host.append(row);
+ }
+ const interpretations=document.getElementById('deductionInterpretations');
+ if(interpretations)interpretations.replaceChildren(...INTERPRETATIONS.map(item=>{const label=document.createElement('label');label.className='interpretation';const input=document.createElement('input');input.type='radio';input.name='deductionInterpretation';input.value=item.id;input.checked=deduction.interpretation===item.id;input.addEventListener('change',()=>{if(input.checked){deduction={...deduction,interpretation:item.id};saveDeduction();}});label.append(input,document.createTextNode(item.title));return label;}));
+ const response=document.getElementById('deductionResponse');if(response){response.textContent=deductionMessage;response.hidden=!deductionMessage;}
+ const testButton=document.getElementById('testDeduction');if(testButton){testButton.disabled=state.current!=='c3_underside'||state.registrarFreed===true;testButton.textContent=state.registrarFreed===true?'Deduction verified':'Test the deduction';}
+}
+const sceneTitle=id=>scenes[id]?.title||id;
+const clueTitle=id=>CLUES[id]?.title||id;
+function jumpToScene(id){
+ const index=state.visited.indexOf(id);if(index<0)return toast('That scene is not part of your current journey.');
+ const el=document.getElementById('scene-'+index);if(!el)return;
+ el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ const heading=el.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+}
+function comparisonLine(label,value){const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value||'None'));return p;}
+function fillRunSelect(el,runs,selected){el.replaceChildren(...runs.map((run,index)=>{const option=document.createElement('option');option.value=run.id;option.textContent=`${index+1}. ${run.ending} · ${run.steps} choices`;option.selected=run.id===selected;return option;}));}
+function renderJournal(){
+ const count=document.getElementById('journalCount');if(count)count.textContent=journal.runs.length+' run'+(journal.runs.length===1?'':'s');
+ const notice=document.getElementById('journalNotice');if(notice){notice.textContent=journalNotice;notice.hidden=!journalNotice;}
+ const empty=document.getElementById('journalEmpty');if(empty){empty.hidden=journal.runs.length>0;empty.textContent=journal.runs.length?'Complete one more journey to compare two runs.':'No completed runs yet. Finish a journey to begin comparing.';}
+ const compareHost=document.getElementById('journalCompare');if(compareHost)compareHost.hidden=journal.runs.length<2;
+ const host=document.getElementById('journalRuns');if(!host)return;
+ host.replaceChildren(...journal.runs.map((run,index)=>{
+  const li=document.createElement('li');li.className='journal-run';li.dataset.runId=run.id;
+  const title=document.createElement('strong');title.textContent=`${index+1}. ${run.ending}`;
+  const meta=document.createElement('span');meta.className='journal-meta';meta.textContent=`Chapter ${run.chapter} · ${run.steps} choices · ${run.endedAt?new Date(run.endedAt).toLocaleString():'date unknown'}`;
+  const scenesWrap=document.createElement('div');scenesWrap.className='journal-scenes';scenesWrap.append(document.createTextNode('Visited scenes: '));
+  for(const id of run.visited){const link=document.createElement('button');link.type='button';link.className='journal-scene-link';link.dataset.scene=id;link.textContent=sceneTitle(id);link.addEventListener('click',()=>jumpToScene(id));scenesWrap.append(link);}
+  const clues=document.createElement('p');clues.className='journal-clues';clues.textContent=run.clues.length?'Earned clues: '+run.clues.map(clueTitle).join('; '):'No clues earned.';
+  li.append(title,meta,scenesWrap,clues);return li;
+ }));
+ const comparison=document.getElementById('journalComparison');if(!comparison)return;
+ if(journal.runs.length<2){comparison.replaceChildren();return;}
+ if(!journal.runs.some(run=>run.id===journalSelection.a))journalSelection.a=journal.runs[0].id;
+ if(!journal.runs.some(run=>run.id===journalSelection.b)||journalSelection.b===journalSelection.a)journalSelection.b=journal.runs.find(run=>run.id!==journalSelection.a)?.id||null;
+ fillRunSelect(document.getElementById('journalRunA'),journal.runs,journalSelection.a);
+ fillRunSelect(document.getElementById('journalRunB'),journal.runs,journalSelection.b);
+ const a=journal.runs.find(run=>run.id===journalSelection.a),b=journal.runs.find(run=>run.id===journalSelection.b);
+ if(!a||!b||a.id===b.id){comparison.replaceChildren(comparisonLine('Compare','Choose two different runs.'));return;}
+ const result=compareRuns(a,b);
+ comparison.replaceChildren(
+  comparisonLine('Endings',a.ending+' / '+b.ending),
+  comparisonLine('Shared scenes',result.sharedScenes.map(sceneTitle).join('; ')),
+  comparisonLine('Only in A',result.onlyA.map(sceneTitle).join('; ')),
+  comparisonLine('Only in B',result.onlyB.map(sceneTitle).join('; ')),
+  comparisonLine('Shared clues',result.sharedClues.map(clueTitle).join('; ')),
+  comparisonLine('Clues only in A',result.cluesOnlyA.map(clueTitle).join('; ')),
+  comparisonLine('Clues only in B',result.cluesOnlyB.map(clueTitle).join('; '))
+ );
+}
 function render(scroll=false){story.innerHTML=state.visited.map(sceneHtml).join('');document.body.dataset.haunt=kitchenStatus(state);document.body.dataset.light=state.energy<=1?'low':'ok';document.getElementById('energy').textContent=`✦ Soul-light ${state.energy}`;document.getElementById('memories').textContent=`◇ Memories ${state.memories}`;{const k=kitchenStatus(state),el=document.getElementById('ledger');el.className='ledger '+k;el.textContent=k==='kept'?`${KITCHEN}: still yours.`:k==='given'?`${KITCHEN}: given to the guardian.`:`${KITCHEN}: reclaimed.`;const ledgerBody=document.getElementById('memoryLedgerBody');if(ledgerBody)ledgerBody.innerHTML=memoryLedger(state).map(item=>`<dl><dt>Memory</dt><dd>${escapeHtml(item.name)}</dd><dt>Status</dt><dd>${escapeHtml(item.label)}</dd><dt>Consequence</dt><dd>${escapeHtml(item.consequence)}</dd></dl><ol class="memory-history">${item.history.map(event=>`<li><strong>${escapeHtml(event.label)}</strong><span>${escapeHtml(event.scene)} · ${escapeHtml(event.detail)}</span></li>`).join('')}</ol>`).join('');}{const ol=document.getElementById('sceneIndexBody');if(ol)ol.innerHTML=chapterIndex(state).map(e=>e.faded?`<li class="faded"><span class="faded-title" aria-hidden="true">${escapeHtml(e.number)} ▒▒▒▒▒▒▒▒</span><span class="sr-only">${escapeHtml(e.number)} Title forgotten</span> <small>faded: ${e.memory==='kitchen'?'the kitchen smell is gone':'her voice is gone'}</small></li>`:`<li>${escapeHtml(e.number)} ${escapeHtml(e.title)}</li>`).join('');}renderBookmarks();document.getElementById('chapterProgress').textContent=state.completed?(scenes[state.current].continues?('Chapter '+(scenes[state.current].chapter===2?'2':'1')+' complete'):'Story complete'):`${scenes[state.current].chapter===2?'Ch. 2 · ':''}Scene ${state.visited.length}`;const recap=journeyRecap(state),recapList=document.getElementById('journeyRecapList');if(recapList)recapList.innerHTML=recap.length?recap.map(item=>`<li><strong>${item.step}. ${escapeHtml(item.scene)}</strong><span>${escapeHtml(item.choice)} → ${escapeHtml(item.destination)}</span></li>`).join(''):'<li>Your choices will appear here as the story unfolds.</li>';document.getElementById('journeyRecapCount').textContent=recap.length+' choice'+(recap.length===1?'':'s');const roads=unwrittenRoads(state);renderRoads(roads);document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';
- const current=scenes[state.current];const ending=endingFor(state);const availableChoices=(current.choices||[]).filter(c=>available(state,c));buttons.innerHTML=state.completed?`<div class="endcard"><span class="choice-eyebrow">ENDING UNLOCKED</span><h2>${escapeHtml(ending.title)}</h2><p>${escapeHtml(ending.detail)} Your path is saved in this browser. Replay to discover other possible endings, or export your decisions as a JSON file.</p>${current.continues?`<button class="btn" data-choice="continue" data-hold="false">Continue to Chapter ${scenes[state.current].chapter===2?'Three':'Two'} →</button> `:''}<button class="btn" id="playAgain">Begin a different life ↶</button>${roads.length?'<button class="btn ghost" id="exploreRoads" type="button">Explore the roads not taken</button>':''}</div>`:`<div class="choice-eyebrow">YOUR STORY · CHOOSE THE NEXT TURN</div><h2>What will Silas do?</h2><div class="choice-list">${availableChoices.map(c=>`<button type="button" class="choice" data-choice="${escapeHtml(c.id)}" data-hold="${!!c.hold}">${escapeHtml(c.label)} ${c.hold?'<span class="hold-tip">HOLD 0.7s</span>':''}<span class="progress"></span></button>`).join('')}</div><div class="choice-notice">${availableChoices.some(c=>c.hold)?'Hold a spell to activate it, or enable tap-to-cast for accessibility.':'Every choice changes your journey; try replaying to find another ending.'}</div>`;
- if(state.completed){buttons.querySelector('#playAgain').addEventListener('click',reset);const cont=buttons.querySelector('[data-choice=continue]');if(cont)cont.addEventListener('click',()=>makeChoice('continue'));const explore=buttons.querySelector('#exploreRoads');if(explore)explore.addEventListener('click',()=>{const el=document.getElementById('unwrittenRoads');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}else setupChoices();if(!save(key,state))toast('Storage unavailable. Export your journey to keep it.');
+ const current=scenes[state.current];const ending=endingFor(state);const availableChoices=(current.choices||[]).filter(c=>available(state,c)&&!c.ghost&&!c.deduction);buttons.innerHTML=state.completed?`<div class="endcard"><span class="choice-eyebrow">ENDING UNLOCKED</span><h2>${escapeHtml(ending.title)}</h2><p>${escapeHtml(ending.detail)} Your path is saved in this browser. Replay to discover other possible endings, or export your decisions as a JSON file.</p>${current.continues?`<button class="btn" data-choice="continue" data-hold="false">Continue to Chapter ${scenes[state.current].chapter===2?'Three':'Two'} →</button> `:''}<button class="btn" id="playAgain">Begin a different life ↶</button>${roads.length?'<button class="btn ghost" id="exploreRoads" type="button">Explore the roads not taken</button>':''}</div>`:`<div class="choice-eyebrow">YOUR STORY · CHOOSE THE NEXT TURN</div><h2>What will Silas do?</h2><div class="choice-list">${availableChoices.map(c=>`<button type="button" class="choice" data-choice="${escapeHtml(c.id)}" data-hold="${!!c.hold}">${escapeHtml(c.label)} ${c.hold?'<span class="hold-tip">HOLD 0.7s</span>':''}<span class="progress"></span></button>`).join('')}</div>${state.current==='c3_underside'?'<button class="btn secondary" id="openDeduction" type="button">Open the deduction board</button>':''}<div class="choice-notice">${availableChoices.some(c=>c.hold)?'Hold a spell to activate it, or enable tap-to-cast for accessibility.':'Every choice changes your journey; try replaying to find another ending.'}</div>`;
+ if(state.completed){buttons.querySelector('#playAgain').addEventListener('click',reset);const cont=buttons.querySelector('[data-choice=continue]');if(cont)cont.addEventListener('click',()=>makeChoice('continue'));const explore=buttons.querySelector('#exploreRoads');if(explore)explore.addEventListener('click',()=>{const el=document.getElementById('unwrittenRoads');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}else{setupChoices();const open=buttons.querySelector('#openDeduction');if(open)open.addEventListener('click',()=>{const el=document.getElementById('deductionBoard');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}if(!save(key,state))toast('Storage unavailable. Export your journey to keep it.');
  document.getElementById('rewind').disabled=state.choices.length===0;
  if(ending&&!shelf.includes(ending.title)){shelf.push(ending.title);save('necroscroll.endings.v1',shelf);}
  {const view=endingShelfView(shelf),host=document.getElementById('endingShelf');const head=document.createElement('span');head.className='shelf-count';head.textContent=view.found?('Endings found: '+view.found+' of '+view.total):'Your ending collection begins with your first completed journey.';const ul=document.createElement('ul');ul.className='shelf-slots';ul.setAttribute('aria-label','Ending shelf');for(const slot of view.slots){const li=document.createElement('li');li.className=slot.found?'found':'hidden';li.textContent=slot.found?slot.title:('▒▒▒▒▒▒ Chapter '+slot.chapter+' ending');ul.append(li);}host.replaceChildren(head,ul);}
+ recordCurrentRun();renderJournal();renderDeduction();setupGhostInk();
  preloadUpcoming();
  if(scroll){requestAnimationFrame(()=>{const target=story.lastElementChild;target?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});}
 }
@@ -83,6 +199,12 @@ document.getElementById('importJourney').addEventListener('change',async e=>{
   try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw new Error('Maximum journey size is 100 KB.');const raw=JSON.parse(await file.text());const verified=replayChoices(raw.choices);if(raw.current!==verified.current)throw new Error('Journey scene does not match its choices.');const previous=structuredClone(state);undoable('Journey imported',()=>{state=previous;render(true);});state=verified;render(true);toast('Journey restored from verified choices.');}
   catch(error){toast('Import rejected: '+error.message);}finally{e.target.value='';}
 });
+document.getElementById('testDeduction').addEventListener('click',()=>{
+ const result=deductionFor(state,deduction.interpretation,deduction.pins);deductionMessage=deductionResponse(result);
+ if(result.ok&&state.current==='c3_underside'&&state.registrarFreed!==true){const next=choose(state,'releaseRegistrar');if(next!==state){const previous=structuredClone(state);state=next;undoable('The Registrar’s name was entered',()=>{state=previous;render(true);});playCue('chapterOpen');render(true);const heading=story.querySelector('article:last-child h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}return;}}
+ renderDeduction();
+});
+for(const [id,key] of [['journalRunA','a'],['journalRunB','b']]){const el=document.getElementById(id);if(el)el.addEventListener('change',event=>{journalSelection[key]=event.target.value;renderJournal();});}
 
 /* Candlelight: a vignette follows the pointer; its radius shrinks as soul-light falls (see polish.css). */
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){addEventListener('pointermove',e=>{document.body.style.setProperty('--mx',e.clientX+'px');document.body.style.setProperty('--my',e.clientY+'px');},{passive:true});}

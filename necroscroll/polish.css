@@ -64,3 +64,43 @@ body.reading-mode[data-product="necroscroll"]::after{display:none}
 .road-take{min-height:44px;font-size:11px;text-align:left;justify-content:flex-start;line-height:1.5}
 @media(max-width:520px){.unwritten-roads{margin-left:12px;margin-right:12px}.road-alternatives{flex-direction:column}.road-take{width:100%}}
 @media(prefers-reduced-motion:reduce){.unwritten-roads,.road-take{scroll-behavior:auto;transition:none}}
+[hidden]{display:none!important}
+
+/* Ghost Ink: an earned second reading and a real route, only in visited scenes. */
+.ghost-ink{margin-top:16px;border-top:1px dashed #6f8f8166;padding-top:12px}
+.ghost-ink-toggle{min-height:44px;width:100%;text-align:left;padding:10px 12px;border:1px dashed #8a7aa8;border-radius:10px;background:#171221;color:#e6ddf2;font:500 12px var(--ui-font);cursor:pointer}
+.ghost-ink-toggle::before{content:'✎ ';color:#c9b6e8}
+.ghost-ink-panel{margin-top:10px;padding:12px 14px;border-left:2px solid #b7a6d9;background:#14101f80;color:#e6ddf2;font-size:14px;line-height:1.8}
+.ghost-ink-panel p{margin:0 0 8px}.ghost-ink-panel .ghost-route{margin-top:6px}.ghost-ink-note{font-size:12px;color:#b9a8cf}
+@media(prefers-reduced-motion:no-preference){.ghost-ink-toggle{animation:ghost-ink-pulse 4s ease-in-out infinite}.ghost-ink-panel{animation:ghost-ink-reveal .35s ease}}
+@keyframes ghost-ink-pulse{0%,100%{border-color:#8a7aa8}50%{border-color:#d9c8f2}}
+@keyframes ghost-ink-reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ghost-ink-toggle{animation:none}.ghost-ink-panel{animation:none;transform:none}}
+
+/* Deduction board and cross-run ending journal. */
+.deduction-board,.ending-journal{max-width:620px;margin:12px auto 0;border:1px solid #536d5a;border-radius:13px;background:#101d18dd;color:#c8d8c7;padding:10px 14px;text-align:left}
+.deduction-board summary,.ending-journal summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:12px;color:#d6e5ce}
+.deduction-board summary span,.ending-journal summary span{color:#9eb49f}
+.deduction-board[open],.ending-journal[open]{border-color:#a1bf9e}
+.deduction-help,.deduction-empty,.journal-empty{font-size:12px;color:#aebfb0;line-height:1.7}
+.deduction-evidence{display:grid;gap:8px;margin-top:10px}
+.evidence-item{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:1px solid #ffffff18;border-radius:10px;padding:10px}
+.evidence-text{display:grid;gap:3px}.evidence-text strong{color:#dce9d4;font-size:12px}.evidence-text span{color:#aebfb0;font-size:11px;line-height:1.6}
+.evidence-pin{min-height:44px;flex:0 0 auto}.evidence-pin[aria-pressed="true"]{background:#2e4b3a;border-color:#a1ca9c}
+.deduction-interpretations{border:0;padding:0;margin:12px 0;display:grid;gap:8px}
+.deduction-interpretations legend{font-size:12px;color:#d6e5ce;margin-bottom:6px}
+.interpretation{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.6;min-height:44px;padding:8px;border:1px solid #ffffff18;border-radius:10px}
+.interpretation input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}
+.deduction-response{margin-top:10px;padding:10px 12px;border-left:2px solid #c9a25e;background:#1b1a16;color:#e8ddc8;font-size:13px;line-height:1.7}
+.journal-compare{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.journal-compare label{display:grid;gap:4px;font-size:11px;color:#aebfb0;flex:1 1 200px}
+.journal-compare select{min-height:44px;background:#101721;color:#e5e8ef;border:1px solid #ffffff2d;border-radius:10px;padding:8px}
+.journal-comparison p{font-size:12px;line-height:1.7;margin:6px 0}
+.journal-runs{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}
+.journal-run{border-top:1px solid #ffffff18;padding-top:10px;display:grid;gap:4px}
+.journal-run strong{color:#dce9d4;font-size:13px}.journal-meta{font-size:11px;color:#9eb49f}
+.journal-scenes{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:#aebfb0;align-items:center}
+.journal-scene-link{min-height:44px;font-size:11px;padding:6px 10px;background:#ffffff08;border:1px solid #ffffff28;border-radius:999px;color:#d9e8e4;cursor:pointer}
+.journal-clues{font-size:11px;color:#aebfb0;line-height:1.6;margin:4px 0 0}
+@media(max-width:520px){.deduction-board,.ending-journal{margin-left:12px;margin-right:12px}.evidence-item{flex-direction:column}.evidence-pin{width:100%}.journal-compare{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.deduction-board,.ending-journal,.evidence-pin,.journal-scene-link{scroll-behavior:auto;transition:none}}

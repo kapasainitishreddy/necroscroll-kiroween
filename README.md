@@ -59,6 +59,9 @@ Node 20+. No login, AI API or payments required for the included story.
 - **Memory ledger:** tracks the childhood-kitchen memory across all three chapters. A ledger line shows whether it is kept, given, or reclaimed. Short authored lines in later scenes change with that state; the memory card on the sacrifice scene visibly dissolves (reduced-motion safe); echo scenes carry a hollow absence marker; the reclaim scene shows its return. Since Chapter Three, the ledger also records a memory offered in the bargain as its own entry, from the same recorded choices.
 - **Chapter Three memory bargain:** a held choice offers one of four named memories—the childhood kitchen, his mother's voice, the first bell's song, a friend's laugh. The kitchen is unavailable while already sacrificed and unreclaimed; offers disappear when no memories remain. The price scene echoes the specific memory offered; the sacrifice ledger and price card record it.
 - **Roads not taken:** a spoiler-safe branch explorer. For every choice already made, it lists the other options that were actually available at that moment, recomputed from the recorded prefix so clues, resources and spent memories are respected. Choose one to branch from that crossroads; the later path is replaced, and the change is undoable. Unvisited scenes and future endings stay hidden.
+- **Ghost Ink:** an earned clue reveals a second reading inside a visited scene. The reading is a native tap/keyboard control with a reduced-motion variant and opens a real replay-safe route, not a decorative message.
+- **Deduction board:** pin only clues earned in the current journey, choose an interpretation and test it. Wrong evidence or meaning produces an in-world recoverable response; the verified pair opens the Registrar’s route. Pins and interpretation persist locally and are revalidated against the replayed journey.
+- **Ending journal:** completed runs are stored locally with a versioned, replay-verified schema. Compare two runs side by side using only scenes and clues they actually earned. Edited, impossible, duplicate or oversized entries are dropped or bounded with a notice.
 - **Text size:** reader text size can be adjusted and persists locally.
 - **Verify Journey Replay:** recomputes the current state from the recorded choices and reports whether the result matches. This is a deterministic integrity check, not an AI playtest or proof that every possible path is bug-free.
 
@@ -84,6 +87,11 @@ Test files in `tests/`:
 - `tests/necroscroll-preload.test.mjs`
 - `tests/necroscroll-save-integrity.test.mjs`
 - `tests/necroscroll-unwritten-roads.test.mjs`
+- `tests/necroscroll-ghost-ink.test.mjs`
+- `tests/necroscroll-deduction.test.mjs`
+- `tests/necroscroll-journal.test.mjs`
+- `tests/necroscroll-features-ui.test.mjs`
+- `tests/necroscroll-features.browser.cjs` (local Playwright acceptance; see `tests/BROWSER_ACCEPTANCE.md`)
 
 ## Credits and licenses
 
