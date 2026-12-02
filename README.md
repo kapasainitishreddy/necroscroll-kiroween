@@ -17,13 +17,13 @@ Art, readable long-form typography, tactility, animation and meaning are integra
 1. Open `/necroscroll/` and read the first scene.
 2. Choose to follow the bell or warning, then investigate the cathedral.
 3. When you reach the sigil, **hold to summon** Ada or enter the shadow passage. Tap-to-cast is available for accessibility.
-4. Choose how to treat the summoned knight. Unlock the available ending(s), revisit choices and inspect the ending shelf (11 endings across three chapters; found ones show their title, the rest stay hidden behind their chapter).
+4. Choose how to treat the summoned knight. Unlock the available ending(s), revisit choices and inspect the ending shelf (11 endings across three chapters; found ones show their title, the rest stay hidden behind their chapter). Open **Roads not taken** to revisit any recorded crossroads and try another road that was actually available.
 5. **Export journey**, undo, restart or restore a saved sequence.
 
 ## What's implemented
 | Element | Implementation |
 | --- | --- |
-| Story | Three original, authored Gothic chapters. Chapter 1 has three ending destinations plus route-specific variations; each one continues into Chapter Two (The Ledger of Orris), which carries your earlier choices (summon, mercy, freedom, clues) forward, gates options on them and has three more endings. Each Chapter Two ending continues into Chapter Three (The Living Debt): a memory bargain offers one of four named memories through the same hold-to-cast pipeline, the narration branches on which Chapter Two ending you reached and which memory you offered, the sacrifice ledger and price card record the offered memory, and three final endings close the account. Nine endings in total. |
+| Story | Three original, authored Gothic chapters. Chapter 1 has three ending destinations plus route-specific variations; each one continues into Chapter Two (The Ledger of Orris), which carries your earlier choices (summon, mercy, freedom, clues) forward, gates options on them and has three more endings. Each Chapter Two ending continues into Chapter Three (The Living Debt): a memory bargain offers one of four named memories through the same hold-to-cast pipeline, the narration branches on which Chapter Two ending you reached and which memory you offered, the sacrifice ledger and price card record the offered memory, and three final endings close the account. Nine ending scenes, eleven ending outcomes in total. |
 | Artwork | Seven original AI-assisted illustrations, shipped as PNGs with embedded Content Credentials and recorded provenance. Every scene in all three chapters uses one of these seven; no other art ships in this package. |
 | Agency | Branches, clue-gated choice, resource changes, memory sacrifice and consequences reflected in ending prose. |
 | Interaction | Hold-to-cast, tap accessibility alternative, touch-friendly buttons, progress and reduced-motion support. |
@@ -58,7 +58,7 @@ Node 20+. No login, AI API or payments required for the included story.
 
 - **Memory ledger:** tracks the childhood-kitchen memory across all three chapters. A ledger line shows whether it is kept, given, or reclaimed. Short authored lines in later scenes change with that state; the memory card on the sacrifice scene visibly dissolves (reduced-motion safe); echo scenes carry a hollow absence marker; the reclaim scene shows its return. Since Chapter Three, the ledger also records a memory offered in the bargain as its own entry, from the same recorded choices.
 - **Chapter Three memory bargain:** a held choice offers one of four named memories—the childhood kitchen, his mother's voice, the first bell's song, a friend's laugh. The kitchen is unavailable while already sacrificed and unreclaimed; offers disappear when no memories remain. The price scene echoes the specific memory offered; the sacrifice ledger and price card record it.
-- **Journey recap:** lists only choices already taken; it does not reveal unvisited branches.
+- **Roads not taken:** a spoiler-safe branch explorer. For every choice already made, it lists the other options that were actually available at that moment, recomputed from the recorded prefix so clues, resources and spent memories are respected. Choose one to branch from that crossroads; the later path is replaced, and the change is undoable. Unvisited scenes and future endings stay hidden.
 - **Text size:** reader text size can be adjusted and persists locally.
 - **Verify Journey Replay:** recomputes the current state from the recorded choices and reports whether the result matches. This is a deterministic integrity check, not an AI playtest or proof that every possible path is bug-free.
 
@@ -83,6 +83,7 @@ Test files in `tests/`:
 - `tests/necroscroll-paths.test.mjs`
 - `tests/necroscroll-preload.test.mjs`
 - `tests/necroscroll-save-integrity.test.mjs`
+- `tests/necroscroll-unwritten-roads.test.mjs`
 
 ## Credits and licenses
 

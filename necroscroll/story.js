@@ -201,6 +201,44 @@ export function returnToBookmark(state,b){
  return replayChoices(state.choices.slice(0,b.step));
 }
 
+/** The Unwritten Roads: spoiler-safe branch exploration. For every choice already recorded,
+ * list the other options that were actually available at that moment. Only scenes the reader
+ * has already visited are named; no future scene title, text or ending is revealed. The
+ * alternatives are recomputed by replaying the recorded prefix, so requirements (clues,
+ * resources, memories already given) are exactly the ones the reader faced. */
+export function unwrittenRoads(state){
+ const roads=[],choices=Array.isArray(state?.choices)?state.choices:[];
+ let prefix=initial();
+ for(let step=0;step<choices.length;step++){
+  const record=choices[step],scene=scenes[prefix.current];
+  if(!record||!scene||record.from!==prefix.current)break;
+  const options=(scene.choices||[]).filter(option=>available(prefix,option));
+  if(!options.some(option=>option.id===record.id))break;
+  const alternatives=options.filter(option=>option.id!==record.id).map(option=>({id:option.id,label:option.label,hold:!!option.hold}));
+  if(alternatives.length)roads.push({step,scene:prefix.current,number:scene.number,chapter:scene.chapter||1,title:scene.title,chosen:record.label,alternatives});
+  const next=choose(prefix,record.id);
+  if(next===prefix)break;
+  prefix=next;
+ }
+ return roads;
+}
+/** Take a different road at a recorded crossroads. The prefix is replayed from the choices,
+ * the alternative must have been available then, and the later path is intentionally replaced.
+ * Invalid steps, the same choice, or an unavailable alternative return the identical state. */
+export function takeRoad(state,step,id){
+ const choices=Array.isArray(state?.choices)?state.choices:[];
+ if(!Number.isInteger(step)||step<0||step>=choices.length||typeof id!=='string')return state;
+ const record=choices[step];
+ if(!record||record.id===id)return state;
+ let before;
+ try{before=replayChoices(choices.slice(0,step));}catch{return state;}
+ if(before.current!==record.from)return state;
+ const option=scenes[before.current]?.choices?.find(choice=>choice.id===id);
+ if(!option||!available(before,option))return state;
+ const next=choose(before,id);
+ return next===before?state:next;
+}
+
 /** Every ending the story can reach, in reading order. A test walks all reachable states to keep this list exact. */
 export const ENDING_SLOTS=[
  {chapter:1,title:'The Keeper of Names'},{chapter:1,title:'Mercy After Command'},{chapter:1,title:'The Quiet Road'},{chapter:1,title:'The Night Regent'},{chapter:1,title:'The Unwritten Oath'},
