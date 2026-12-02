@@ -100,8 +100,11 @@ export function sceneText(id, state) {
   }
   if (id === 'c3_price') {
     const memory = state.offered;
+    const memoryLabel = memory === 'kitchen' ? 'childhood kitchen smell' : memory === 'voice' ? 'mother\'s voice' : memory === 'bell' ? 'bell\'s song' : memory === 'friend' ? 'friend\'s laugh' : '(unknown)';
     const echo = memory === 'kitchen' ? 'The smell of bread and smoke vanished like it had been drawn through his lungs and offered to the air.' : memory === 'voice' ? 'He had stopped hearing her voice the moment he began to speak for the city. Now he could not remember it at all.' : memory === 'bell' ? 'The first time he had reached for the bell’s rope, before all of this, the rope had seemed to sing. Now he could not recall that song.' : memory === 'friend' ? 'The laugh was gone. He knew the friend’s face, the friend’s name, but the sound of their laughter had been given away and would not return.' : 'The bargain took what it was owed. The world shifted slightly, as if one of the cathedral’s stones had been removed.';
-    return echo + ' ' + scenes.c3_price.text;
+    // Prepend cost accessibility info for screen readers before the narrative
+    const a11yCost = `Bargain cost: one memory (${memoryLabel}) has been given. `;
+    return a11yCost + echo + ' ' + scenes.c3_price.text;
   }
   if (id === 'c3_underside') {
     const registrar = state.offered === 'voice' ? 'The Registrar appeared in the archival shadow, and when he spoke, his voice was thin and desperate. He had come not to collect, but to confess.' : 'The Registrar opened his ledger to a page that bore only one name. His own. And the entry was blank—no debts recorded, no price written, only a question mark that had been crossed out and rewritten a hundred times.';
