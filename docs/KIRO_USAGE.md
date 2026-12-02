@@ -1,0 +1,43 @@
+# How NecroScroll used Kiro
+
+Private draft for the submission's Kiro fields. Every row says what was used and what was not.
+
+| Kiro feature | Used? | How it was used | Why it mattered / evidence |
+|---|---|---|---|
+| Kiro CLI | Yes | Local `kiro-cli chat` requests, read-only file access, for drafts and reviews | Drafts were checked and corrected before anything was kept; see the entry-specific rows |
+| Kiro Web | Yes | Bounded sessions (Nov 17, 22, 28) for design, independent test run and defect review | Independent verification of the private branch; one session found no defects, one design draft needed corrections |
+| Kiro IDE / Crew | No | None recorded, none claimed | n/a |
+| Specs | Authored, not executed | `.kiro/specs/necroscroll/` has requirements, design and tasks written for this product | Preparation artifacts. No spec-to-code generation is claimed. |
+| Steering | Configured | `.kiro/steering/product-quality.md` | Configuration, not execution evidence |
+| Agent hook | Configured | `.kiro/hooks/verify-on-change.json` runs the Node tests after a file save | Configuration; no hook execution log exists |
+| Custom agent | Configured | `.kiro/agents/kiroween-quality.json` | Configuration; no execution log |
+| MCP / powers | No | Not used | n/a |
+| Property-based testing | Product tests only | Ending-path and replay tests in the Node suite. | Product evidence, not a Kiro feature claim |
+
+## Entry-specific use
+A Kiro CLI request suggested a partial primary-pointer guard and a draft browser test. It missed mouse-button filtering, damaged unrelated source and had invalid assertions; the files were rejected, the idea retained and the tests rebuilt by the assistant. A Kiro Web read-only review (Nov 28) of chapter three found no concrete defects. The haunted interface (state chrome, candlelight, forgetting text) is assistant-written with no Kiro request.
+
+On Dec 1 a Kiro CLI request (read-only, one request) drafted `tests/necroscroll-save-integrity.test.mjs`: eight tests of saved-journey validation, rewind, and the memory ledger. It passed first run. The assistant checked it by mutation: shortening the rewind slice failed its rewind test, but changing the kitchen-offered branch of `kitchenStatus` did not fail any of Kiro's tests, because its kitchen test only covered the guardian branch. The assistant added a ninth test (marked in the file) that searches real choices for a state where the kitchen was explicitly offered, and confirmed it fails under that mutation. Eight tests are Kiro's, one is the assistant's. No product code was changed.
+
+A third Dec 1 Kiro CLI request (read-only) drafted the clean public ending of the NecroScroll README (reader features, tests, credits) to replace a dated progress log. Checking it turned up two problems, both fixed by the assistant: Kiro named the image-generation vendor and model in the public README (removed, now "AI-assisted"; the full record stays in ATTRIBUTION.md), and the old README said thirteen illustrations ship including six for Chapter 1, while only seven ship (assets/chapter2-1..7.png) and the app uses those seven for every scene. The assistant corrected the Artwork row and wrote `tests/necroscroll-readme-public.test.mjs` (5 tests: no dated log, no vendor names, required sections, the artwork count matches the files, and every scene image the app requests exists). Kiro's part: the drafted sections. Assistant's part: the fact check, the artwork correction, the vendor removal and the tests.
+
+## Models and credits
+Requests used Kiro CLI and Kiro Web. Credits came from the included hackathon bonus pool. No paid plan, top-up or upgrade was used. The account meter lags, so exact spend is not claimed.
+
+## Limits
+These are Kiro-assisted, assistant-corrected contributions, not Kiro authorship of any whole product. Judges decide whether Kiro use is sufficient. Only listed use is claimed.
+
+## Index of Orris and double-activation checks
+- Assistant: `chapterIndex` in story.js, the index panel, CSS. Fade rule only covers scenes whose narration names the memory (kitchen: guardian, keeper's ledger ending; voice: archive, underside).
+- Kiro CLI: drafted tests/necroscroll-index-forgetting.test.mjs (5 tests). It passed first run; 4 of 5 of my mutations failed it, a fifth (not a real double-fire) did not, and a sixth real double-fire mutation was caught.
+- Finding: the no-dead-end exhaustive test already existed (tests/necroscroll-paths.test.mjs). My earlier triage said it was missing; that was wrong.
+- Paper opened: DendryScope (AIIDE 2023), cited in README. No code taken.
+
+## Memory vs world-flag audit (assistant work, no Kiro request)
+- tests/necroscroll-memory-world-flags.test.mjs (4 tests) walks every reachable state. It checks the memory counter against ledger events, ledger entries against the counter, that world-event flags cannot change the ledger, and that no choice mixes memory and world effects.
+- It found a real bug: offering the kitchen memory in the bargain listed it twice in the ledger ("Sacrificed" and "Offered in the bargain"). Fixed in memoryLedger; the test failed before the fix and passes after.
+
+## Bookmarks that fade (assistant plus Kiro)
+- Assistant: story.js bookmark functions (position-based, replay-safe), UI, CSS, README line.
+- Kiro CLI: drafted tests/necroscroll-bookmarks.test.mjs (27 tests). Of 8 mutations it caught 5. The 8-bookmark cap survived, so I wrote tests/necroscroll-bookmarks-limit.test.mjs (it catches it). Two survivors (sort order, a range check) are equivalent because other checks cover them.
+- Browser: bookmarked at three points, saved across reload, returned to an earlier bookmark (scenes 5 to 3), and after the kitchen was given the guardian bookmark read "06 ▒▒▒ (title forgotten)".
