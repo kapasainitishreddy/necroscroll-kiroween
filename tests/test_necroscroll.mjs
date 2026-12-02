@@ -69,9 +69,9 @@ test('journey recap is derived from the validated choices and contains no unvisi
 });
 
 test('all reachable story states replay exactly and all nine authored endings remain reachable',()=>{
- const queue=[initial()],seen=new Set(),endings=new Set();let transitions=0;
- while(queue.length){
-  const state=queue.shift(),key=JSON.stringify(state.choices);
+ const pending=[initial()],seen=new Set(),endings=new Set();let transitions=0;
+ while(pending.length){
+  const state=pending.pop(),key=JSON.stringify(state.choices);
   if(seen.has(key))continue;seen.add(key);
   if(state.completed&&endingFor(state))endings.add(state.current);
   if(state.choices.length>=50)continue;
@@ -80,7 +80,7 @@ test('all reachable story states replay exactly and all nine authored endings re
    const next=choose(state,option.id);
    if(next===state)continue;
    assert.deepEqual(replayChoices(next.choices),next,'replay mismatch after '+option.id+' from '+state.current);
-   transitions++;queue.push(next);
+   transitions++;pending.push(next);
   }
  }
  assert.equal(endings.size,9);

@@ -6,11 +6,11 @@ Memory-choice transition (c3_bargain → c3_price): clear cost presentation with
 ## Changes
 
 ### story.js
-- **c3_bargain scene:** Added "Costs one memory" to visible text  
+- **c3_bargain scene:** Added "Costs one memory" to visible text
   Readers now see the cost inline before choosing which memory to offer.
 
 ### Tests
-- **necroscroll-a11y-memory-transition.test.mjs:** 10 regression tests  
+- **necroscroll-a11y-memory-transition.test.mjs:** 10 regression tests
   - c3_bargain visible cost label present
   - All 4 memory choices available and gated correctly
   - Hold-to-cast (e.detail===0) keyboard path works unmodified

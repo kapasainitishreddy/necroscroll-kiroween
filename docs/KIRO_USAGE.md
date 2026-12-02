@@ -1,5 +1,11 @@
 # How NecroScroll used Kiro
 
+## Chapter Three price card · December 2, 2026
+
+Amazon Ergo in Kiro Web added **The Price Paid** to the scene after the bargain. The card names the memory selected, reads the cost from the actual choice, and replays the journey to derive how many memories were left at that moment. Kiro also separated the Chapter Three offer from an earlier guardian choice with a similar name. Its branch added seven regressions and reported 113 passing tests. [Kiro commit](https://github.com/kapasainitishreddy/necroscroll-kiroween/commit/fbd35e3ed4d3c4ab8e182598d3275ce931d153d5) · [Kiro session](https://app.kiro.dev/session/04faf61e-8ac2-48d4-9bb9-e5b1368d9504)
+
+Codex verified hold and keyboard casting, quiet tap casting at 390 pixels, reload, rewind, and a Chapter Three ending. It kept the name on the price card legible after the sacrifice, aligned the action text with the tap setting, and filled the blank narration before the final choice. The existing exhaustive replay test now uses depth-first traversal with the same history and ending assertions.
+
 Private draft for the submission's Kiro fields. Every row says what was used and what was not.
 
 | Kiro feature | Used? | How it was used | Why it mattered / evidence |

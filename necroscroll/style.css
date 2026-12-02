@@ -15,3 +15,5 @@ body{background:#05090e;color:#eeeae4}.topbar{background:#080d13;border-color:#f
 .memory-card.absence .mc-icon{color:#8a6f52}
 @keyframes memory-dissolve{0%{opacity:1;filter:none}55%{opacity:.85}100%{opacity:.38;filter:grayscale(.9) blur(1.2px)}}
 @media (prefers-reduced-motion: reduce){.memory-card.given .mc-name{animation:none;opacity:.45;filter:grayscale(.9)}}
+.memory-card.price-paid.given .mc-name{animation:none;opacity:1;filter:none}
+.memory-card.price-paid .mc-status{color:#d2ddd4}
