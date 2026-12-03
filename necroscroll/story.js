@@ -15,8 +15,9 @@ export const scenes={
  c2_return:{number:'10',image:1,chapter:2,eyebrow:'CHAPTER TWO · THE LEDGER OF ORRIS',title:'The Bell Rings Again',text:'By noon the bell was ringing again. Not thirteen times. Once, for each name Silas had spoken, and then once more for a name he had not. A thin figure in a clerk’s grey coat crossed the bridge of saints carrying a ledger as tall as a door. He did not look like an enemy. He looked like someone who had come to collect.',quote:'Every miracle is entered somewhere.',choices:[{id:'meet',label:'Meet the clerk on the bridge',next:'c2_registrar'},{id:'avoid',label:'Slip into the cathedral archive first',next:'c2_archive',effect:{ahead:true}}]},
  c2_registrar:{number:'11',image:2,chapter:2,eyebrow:'THE REGISTRAR OF DEBTS',title:'An Itemised Resurrection',text:'The Registrar opened the ledger. Silas’s pages were already written: soul-light spent, a memory surrendered, a crown broken or worn. "Nothing here is a punishment," the clerk said. "It is only arithmetic. Orris has remembered its dead for three hundred years by forgetting something else. Today the account comes due."',quote:'"Who pays for a city that refuses to forget?"',choices:[{id:'reclaim',label:'Ask for your lost memory back',next:'c2_archive',req:'summon',effect:{memories:1,energy:-1,reclaimed:true}},{id:'ask',label:'Ask what Orris forgot',next:'c2_archive',effect:{learned:true}},{id:'refuse',label:'Refuse to be audited',next:'c2_archive'}]},
  c2_archive:{number:'12',image:3,chapter:2,eyebrow:'THE ARCHIVE BENEATH THE BELL',title:'Seven Shelves, One Missing',text:'The archive held a page for every voice the bell had ever carried. Six shelves were full. The seventh was empty except for a single sheet in a hand Silas knew: his mother’s. It said she had been the last Keeper before the gate, and that the bell had not been haunted. It had been her way of leaving him a door.',quote:'The dead leave instructions in the shape of their absence.',choices:[{id:'read',label:'Read his mother’s page to the end',next:'c2_choice',effect:{mother:true}},{id:'ada',label:'Look for Ada’s page',next:'c2_choice',req:'summon',effect:{adaPage:true}},{id:'burn',label:'Burn the ledger',next:'c2_choice',effect:{burned:true}}]},
- c2_choice:{number:'13',image:4,chapter:2,eyebrow:'THE FINAL ENTRY',title:'Who Signs For the Dead',text:'The Registrar held out a pen. One signature would close the account: either the city forgot the dead it had raised, or the living agreed to remember them at a cost. A third line stood blank at the bottom of the page, the way a door stands slightly open. The bell above held its note and waited.',quote:'A debt is a promise that someone is still listening.',choices:[{id:'close',label:'Sign to close the account and let Orris forget',next:'c2_end_closed'},{id:'keep',label:'Sign as Keeper and carry the city’s memory',next:'c2_end_keeper'},{id:'forgive',label:'Write the third line: let the dead decide what is owed',next:'c2_end_forgiven',req:'kind'},{id:'margin',label:'Follow the line in your mother’s hand',next:'c2_margin',ghost:true,req:'clue:mothersHand',effect:{margin:true}}]},
+ c2_choice:{number:'13',image:4,chapter:2,eyebrow:'THE FINAL ENTRY',title:'Who Signs For the Dead',text:'The Registrar held out a pen. One signature would close the account: either the city forgot the dead it had raised, or the living agreed to remember them at a cost. A third line stood blank at the bottom of the page, the way a door stands slightly open. The bell above held its note and waited.',quote:'A debt is a promise that someone is still listening.',choices:[{id:'close',label:'Sign to close the account and let Orris forget',next:'c2_end_closed'},{id:'keep',label:'Sign as Keeper and carry the city’s memory',next:'c2_end_keeper'},{id:'forgive',label:'Write the third line: let the dead decide what is owed',next:'c2_end_forgiven',req:'kind'},{id:'margin',label:'Follow the line in your mother’s hand',next:'c2_margin',ghost:true,req:'clue:mothersHand',effect:{margin:true}},{id:'testimony',label:'Leave the line unanswered',next:'c2_testimony',testimony:true}]},
  c2_margin:{number:'12B',image:3,chapter:2,route:true,eyebrow:'THE MARGIN OF THE LEDGER',title:'The Hand Between the Lines',text:'The margin opened like a door. Beneath the Registrar’s columns, Silas’s mother had written a name the ledger had never carried: the Registrar’s own. He had been the first voice the bell ever held, and he had been balancing every account except his.',quote:'A name is a door. Even a collector may walk through it.',choices:[{id:'return',label:'Carry the name back to the account',next:'c2_choice'}]},
+ c2_testimony:{number:'13B',image:4,chapter:2,route:true,eyebrow:'THE UNANSWERED LINE',title:'What the Bellkeeper Left',text:'The bellkeeper sets the ledger beneath the bell. One column says DEBT. The other stops after the name. Between them is a space wide enough for a hand. Silas can leave a note there, or carry the silence back to the city.',quote:'A witness is not a signature.',choices:[{id:'witnessNote',label:'Leave a witness note: ‘She said she would return.’',next:'c2_choice',effect:{witness:'note'}},{id:'witnessSilence',label:'Return carrying the silence',next:'c2_choice',effect:{witness:'silence'}}]},
  c2_end_closed:{number:'14',image:5,chapter:2,eyebrow:'ENDING / THE CLOSED ACCOUNT',title:'Nothing Left Owing',text:'Silas signed. The ledger sealed itself like a healed wound. By evening the bell rang for births again and no one in Orris could say why the cathedral felt hollow. Silas could still name everything he had lost. He was the only one left who could.',quote:'Peace can be a kind of forgetting.',ending:'The Closed Account',continues:true,choices:[{id:'continue',label:'Continue to Chapter Three',next:'c3_morning'}]},
  c2_end_keeper:{number:'14',image:6,chapter:2,eyebrow:'ENDING / THE KEEPER’S LEDGER',title:'A City That Remembers',text:'Silas signed his name beside his mother’s. The seventh shelf filled, one page at a time, and the bell learned to ring for the dead without taking anyone’s childhood kitchen. It cost him a quiet life. Orris kept its dead, and for the first time, they were allowed to be kept.',quote:'Remembering is also work.',ending:'The Keeper of the Ledger',continues:true,choices:[{id:'continue',label:'Continue to Chapter Three',next:'c3_morning'}]},
  c2_end_forgiven:{number:'14',image:7,chapter:2,eyebrow:'ENDING / THE THIRD LINE',title:'The Door Left Open',text:'Silas wrote nothing in the blank line. He set down the pen and said that the dead could answer for themselves. The Registrar read the silence, closed the ledger, and for the first time in three hundred years looked unsure of the sum. The bell rang once more, and the archive doors swung open from the inside.',quote:'Some debts are only honored by being released.',ending:'The Open Door',continues:true,choices:[{id:'continue',label:'Continue to Chapter Three',next:'c3_morning'}]},
@@ -31,13 +32,14 @@ export const scenes={
  c3_end_chorus:{number:'21',image:7,chapter:3,eyebrow:'ENDING / THE LIVING CHORUS',title:'Named Among the Dead',text:'',quote:'The dead speak your name now, and the living listen.',ending:'The Living Chorus'},
  c3_end_debt:{number:'21',image:7,chapter:3,eyebrow:'ENDING / THE LEDGER’S HEIR',title:'The City That Chooses',text:'',quote:'You became the bridge. The dead and the living walk across you now.',ending:'The Ledger’s Heir'}
 };
-export const initial=()=>({current:'arrival',visited:['arrival'],choices:[],energy:3,memories:3,omen:false,truth:null,summon:false,phase:false,mercy:null,freedom:null,seenName:false,ch1:null,ch2:null,offered:null,ahead:false,reclaimed:false,learned:false,mother:false,adaPage:false,burned:false,completed:false,margin:false,registrarFreed:false});
+export const initial=()=>({current:'arrival',visited:['arrival'],choices:[],energy:3,memories:3,omen:false,truth:null,summon:false,phase:false,mercy:null,freedom:null,seenName:false,ch1:null,ch2:null,offered:null,ahead:false,reclaimed:false,learned:false,mother:false,adaPage:false,burned:false,completed:false,margin:false,registrarFreed:false,witness:null});
 export const hasChoice=(s,id)=>!!scenes[s.current]?.choices?.some(c=>c.id===id);
 /** Clues are derived only from replayed choices and flags, never trusted from saved UI state. */
 export const CLUES={
  mothersHand:{id:'mothersHand',title:'The Keeper’s hand',detail:'A line in the ledger matches the hand on your mother’s page.',earned:s=>s.mother===true},
  registrarName:{id:'registrarName',title:'The name in the margin',detail:'The Registrar was the first voice the bell ever held.',earned:s=>s.margin===true},
- blankEntry:{id:'blankEntry',title:'The page with one name',detail:'The Registrar’s own page has no debts, only a crossed-out question.',earned:s=>Array.isArray(s.visited)&&s.visited.includes('c3_underside')}
+ blankEntry:{id:'blankEntry',title:'The page with one name',detail:'The Registrar’s own page has no debts, only a crossed-out question.',earned:s=>Array.isArray(s.visited)&&s.visited.includes('c3_underside')},
+ witnessNote:{id:'witnessNote',title:'The unanswered witness',detail:'A note left in the last space: she said she would return.',earned:s=>s.witness==='note'}
 };
 export const INTERPRETATIONS=[
  {id:'release',title:'The Registrar is the last unpaid name.'},
@@ -49,8 +51,27 @@ export const DEDUCTIONS=[{id:'release-registrar',interpretation:'release',scene:
 export const GHOST_INKS={
  c2_choice:{clue:'mothersHand',choice:'margin',title:'The hand beneath the ink',text:'A second line rises through the Registrar’s columns. It is your mother’s hand: “The account was never his. It was mine.”'}
 };
+/** Two earned accounts of the same line. Neither is available until the reader has returned from the margin. */
+export const TESTIMONIES={
+ registrar:{id:'registrar',label:'The Registrar’s entry',text:'The Registrar writes: “Ada Venn. One debt, unpaid.” His quill does not lift.'},
+ bellkeeper:{id:'bellkeeper',label:'The bellkeeper’s memory',text:'The bellkeeper reads the same name. “Ada Venn. One debt—” She stops. “She said she would come back. The last space is not ours to fill.”'}
+};
 export const hasClue=(state,id)=>!!CLUES[id]?.earned(state);
 export function earnedClues(state){return Object.values(CLUES).filter(clue=>clue.earned(state)).map(({id,title,detail})=>({id,title,detail}));}
+/** The optional second layer requires the original margin route, its return, and a second earned account. */
+export function testimoniesEarned(state){
+ const returned=(state.choices||[]).some(choice=>choice.from==='c2_margin'&&choice.id==='return');
+ return state.margin===true&&returned&&hasClue(state,'mothersHand')&&hasClue(state,'registrarName')&&(state.learned===true||state.truth===true);
+}
+export function testimonyFor(id,state){
+ if(id!=='c2_choice'||!Array.isArray(state?.visited)||!state.visited.includes(id))return null;
+ const returned=(state.choices||[]).some(choice=>choice.from==='c2_margin'&&choice.id==='return');
+ if(!returned)return null;
+ const registrar=hasClue(state,'registrarName')?TESTIMONIES.registrar:null;
+ const bellkeeper=(state.learned===true||state.truth===true)?TESTIMONIES.bellkeeper:null;
+ if(!registrar&&!bellkeeper)return null;
+ return {registrar,bellkeeper,ready:testimoniesEarned(state)&&state.witness==null,used:state.witness!=null,outcome:state.witness||null};
+}
 export function ghostInkFor(id,state){
  const ghost=GHOST_INKS[id];
  if(!ghost||!Array.isArray(state?.visited)||!state.visited.includes(id)||!hasClue(state,ghost.clue))return null;
@@ -76,6 +97,8 @@ export function available(state,option){
  if(state.current==='gate'&&option.id==='listen')return state.truth===true||state.seenName;
  if(option.id==='margin'&&state.margin===true)return false;
  if(option.id==='releaseRegistrar'&&state.registrarFreed===true)return false;
+ if(option.testimony)return state.witness==null&&testimoniesEarned(state);
+ if((option.id==='witnessNote'||option.id==='witnessSilence')&&state.witness!=null)return false;
  if(option.req==='summon')return state.summon===true;
  if(option.req==='kind')return state.mother===true||state.truth===true||state.seenName===true||(state.summon&&state.mercy===true&&state.freedom===true);
  if(option.req?.startsWith('clue:'))return hasClue(state,option.req.substring(5));
@@ -272,7 +295,7 @@ export function unwrittenRoads(state){
   if(!record||!scene||record.from!==prefix.current)break;
   const options=(scene.choices||[]).filter(option=>available(prefix,option));
   if(!options.some(option=>option.id===record.id))break;
-  const alternatives=options.filter(option=>option.id!==record.id&&!option.deduction).map(option=>({id:option.id,label:option.label,hold:!!option.hold}));
+  const alternatives=options.filter(option=>option.id!==record.id&&!option.deduction&&!option.testimony).map(option=>({id:option.id,label:option.label,hold:!!option.hold}));
   if(alternatives.length)roads.push({step,scene:prefix.current,number:scene.number,chapter:scene.chapter||1,title:scene.title,chosen:record.label,alternatives});
   const next=choose(prefix,record.id);
   if(next===prefix)break;
