@@ -8,6 +8,7 @@ import {keepsakeForRun,keepsakeHtml} from './keepsake.js';
 import {routeTranscript} from './route-transcript.js';
 import {compareEarnedRoutes,comparisonText,describePlace} from './route-compare.js';
 import {sampleComparison} from './sample-comparison.js';
+import {MAX_NOTE_CHARS,loadReaderNotes,saveReaderNotes,earnedNoteEntries,upsertNote,removeNote,notesExportText,normalizeNoteText} from './reader-notes.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
 installAudioToggle();
 const key='kiroween.necroscroll.chapter1.v1';let state=validateSaved(load(key,initial()));
@@ -15,6 +16,7 @@ const story=document.getElementById('story'),buttons=document.getElementById('cu
 let shelf=load('necroscroll.endings.v1',[]);if(!Array.isArray(shelf))shelf=[];shelf=shelf.filter(x=>typeof x==='string');
 const prefs=load('necroscroll.prefs.v1',{})||{};document.getElementById('tapCasting').checked=prefs.tap===true;document.getElementById('readingMode').checked=prefs.reading===true;document.body.classList.toggle('reading-mode',prefs.reading===true);let readerScale=Number.isFinite(Number(prefs.scale))?Math.max(0.9,Math.min(1.5,Number(prefs.scale))):1;document.body.style.setProperty('--reader-scale',String(readerScale));
 let bookmarks=load('necroscroll.bookmarks.v1',[]);if(!Array.isArray(bookmarks))bookmarks=[];
+const readerNotesLoad=loadReaderNotes();let readerNotes=readerNotesLoad.notes,readerNotesNotice=readerNotesLoad.notice,readerNotesMessage='',noteEditing=null;
 const testimonySeen={registrar:false,bellkeeper:false};
 const DEDUCTION_KEY='necroscroll.deduction.v1',JOURNAL_KEY='necroscroll.journal.v1';
 const emptyDeduction=()=>({version:1,pins:[],interpretation:null});
@@ -273,6 +275,89 @@ function renderRouteComparison(host,runA,runB,options={}){
  dl.addEventListener('click',()=>download(options.file||`necroscroll-comparison-${labels.a.slice(4)}-${labels.b.slice(4)}.txt`,comparisonText(model,labels),'text/plain'));
  parts.push(dl);host.replaceChildren(...parts);
 }
+function noteFormReset(){
+ const select=document.getElementById('noteScene'),text=document.getElementById('noteText'),count=document.getElementById('noteCount'),saveButton=document.getElementById('saveNote'),cancel=document.getElementById('cancelNoteEdit');
+ noteEditing=null;
+ if(select)select.value='';
+ if(text){text.value='';text.removeAttribute('aria-invalid');}
+ if(count)count.textContent='0 / '+MAX_NOTE_CHARS;
+ if(saveButton)saveButton.textContent='Save note';
+ if(cancel)cancel.hidden=true;
+}
+function renderReaderNotes(){
+ const host=document.getElementById('readerNotesList');if(!host)return;
+ const select=document.getElementById('noteScene'),empty=document.getElementById('notesEmpty'),exportButton=document.getElementById('exportNotes'),status=document.getElementById('readerNotesStatus');
+ const entries=earnedNoteEntries(readerNotes,state),index=chapterIndex(state);
+ if(select){
+  const previous=select.value;
+  select.replaceChildren();
+  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Choose a visited scene';select.append(placeholder);
+  for(const entry of index){const option=document.createElement('option');option.value=entry.id;option.textContent=entry.number+' '+(entry.faded?'Title forgotten':entry.title);select.append(option);}
+  const stillEarned=previous&&index.some(entry=>entry.id===previous);
+  if(previous&&!stillEarned)noteFormReset();
+  else if(noteEditing&&!index.some(entry=>entry.id===noteEditing))noteFormReset();
+  else if(stillEarned)select.value=previous;
+ }
+ if(status)status.textContent=readerNotesMessage||readerNotesNotice;
+ if(empty){empty.hidden=entries.length>0;empty.textContent=entries.length?'':'No notes for this journey yet. Choose a visited scene and write a short note.';}
+ if(exportButton)exportButton.disabled=entries.length===0;
+ host.replaceChildren(...entries.map(entry=>{
+  const li=document.createElement('li');li.className='reader-note';li.dataset.scene=entry.scene;
+  const heading=document.createElement('strong');heading.className='reader-note-scene';heading.textContent=entry.number+' · '+entry.title;
+  const text=document.createElement('p');text.className='reader-note-text';text.textContent=entry.text;
+  const actions=document.createElement('div');actions.className='reader-note-actions';
+  const jump=document.createElement('button');jump.type='button';jump.className='btn ghost';jump.textContent='Jump to scene';jump.setAttribute('aria-label',`Jump to scene ${entry.number} ${entry.title}`);jump.addEventListener('click',()=>jumpToScene(entry.scene));
+  const edit=document.createElement('button');edit.type='button';edit.className='btn ghost';edit.textContent='Edit';edit.setAttribute('aria-label',`Edit note for scene ${entry.number} ${entry.title}`);edit.addEventListener('click',()=>editReaderNote(entry.scene));
+  const del=document.createElement('button');del.type='button';del.className='btn ghost';del.textContent='Delete';del.setAttribute('aria-label',`Delete note for scene ${entry.number} ${entry.title}`);del.addEventListener('click',()=>deleteReaderNote(entry.scene));
+  actions.append(jump,edit,del);li.append(heading,text,actions);return li;
+ }));
+}
+function editReaderNote(scene){
+ const entry=earnedNoteEntries(readerNotes,state).find(item=>item.scene===scene);if(!entry)return;
+ const select=document.getElementById('noteScene'),text=document.getElementById('noteText'),count=document.getElementById('noteCount'),saveButton=document.getElementById('saveNote'),cancel=document.getElementById('cancelNoteEdit');
+ noteEditing=scene;
+ if(select)select.value=scene;
+ if(text){text.value=entry.text;text.removeAttribute('aria-invalid');text.focus({preventScroll:true});text.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'nearest'});}
+ if(count)count.textContent=entry.text.length+' / '+MAX_NOTE_CHARS;
+ if(saveButton)saveButton.textContent='Save changes';
+ if(cancel)cancel.hidden=false;
+}
+function deleteReaderNote(scene){
+ if(!readerNotes.some(note=>note.scene===scene))return;
+ readerNotes=removeNote(readerNotes,scene);
+ const persisted=saveReaderNotes(readerNotes);
+ if(noteEditing===scene)noteFormReset();
+ readerNotesMessage=persisted?'Note deleted.':'Note deleted on this page, but browser storage is unavailable; the change may not survive a reload.';
+ renderReaderNotes();
+ document.getElementById('noteScene')?.focus({preventScroll:true});
+}
+function saveReaderNote(){
+ const select=document.getElementById('noteScene'),text=document.getElementById('noteText');
+ const scene=select?.value||'';
+ if(!scene){readerNotesMessage='Choose a visited scene before saving.';renderReaderNotes();select?.focus({preventScroll:true});return;}
+ if(!normalizeNoteText(text?.value)){readerNotesMessage='Write a short note before saving.';renderReaderNotes();if(text){text.setAttribute('aria-invalid','true');text.focus({preventScroll:true});}return;}
+ const existed=readerNotes.some(note=>note.scene===scene);
+ const result=upsertNote(readerNotes,state,scene,text.value);
+ if(!result.ok){
+  readerNotesMessage=result.reason==='unvisited'?'That scene is not part of your current journey.':result.reason==='limit'?'The notebook is full. Delete a note before adding another.':'The note could not be saved.';
+  renderReaderNotes();return;
+ }
+ readerNotes=result.notes;
+ const persisted=saveReaderNotes(readerNotes);
+ noteEditing=scene;
+ readerNotesMessage=persisted?(existed?'Note updated.':'Note saved.'):'Note kept on this page only; browser storage is unavailable, so it will not survive a reload.';
+ renderReaderNotes();
+ const saveButton=document.getElementById('saveNote'),cancel=document.getElementById('cancelNoteEdit');
+ if(saveButton)saveButton.textContent='Save changes';
+ if(cancel)cancel.hidden=false;
+}
+function exportReaderNotes(){
+ const text=notesExportText(readerNotes,state);
+ if(!text){readerNotesMessage='There are no notes to export for this journey.';renderReaderNotes();return;}
+ try{download('necroscroll-reader-notes.txt',text,'text/plain');readerNotesMessage='Notes exported as plain text.';}
+ catch{readerNotesMessage='The notes could not be exported.';}
+ renderReaderNotes();
+}
 function renderSceneIndex(){
  const ol=document.getElementById('sceneIndexBody');if(!ol)return;
  ol.replaceChildren(...chapterIndex(state).map(e=>{
@@ -320,7 +405,7 @@ function renderLetters(){
   item.append(button,card);return item;
  }));
 }
-function render(scroll=false){story.innerHTML=state.visited.map(sceneHtml).join('');document.body.dataset.haunt=kitchenStatus(state);document.body.dataset.light=state.energy<=1?'low':'ok';document.getElementById('energy').textContent=`✦ Soul-light ${state.energy}`;document.getElementById('memories').textContent=`◇ Memories ${state.memories}`;{const k=kitchenStatus(state),el=document.getElementById('ledger');el.className='ledger '+k;el.textContent=k==='kept'?`${KITCHEN}: still yours.`:k==='given'?`${KITCHEN}: given to the guardian.`:`${KITCHEN}: reclaimed.`;const ledgerBody=document.getElementById('memoryLedgerBody');if(ledgerBody)ledgerBody.innerHTML=memoryLedger(state).map(item=>`<dl><dt>Memory</dt><dd>${escapeHtml(item.name)}</dd><dt>Status</dt><dd>${escapeHtml(item.label)}</dd><dt>Consequence</dt><dd>${escapeHtml(item.consequence)}</dd></dl><ol class="memory-history">${item.history.map(event=>`<li><strong>${escapeHtml(event.label)}</strong><span>${escapeHtml(event.scene)} · ${escapeHtml(event.detail)}</span></li>`).join('')}</ol>`).join('');}renderSceneIndex();renderBookmarks();document.getElementById('chapterProgress').textContent=state.completed?(scenes[state.current].continues?('Chapter '+(scenes[state.current].chapter===2?'2':'1')+' complete'):'Story complete'):`${scenes[state.current].chapter===2?'Ch. 2 · ':''}Scene ${state.visited.length}`;const recap=journeyRecap(state),recapList=document.getElementById('journeyRecapList');if(recapList)recapList.innerHTML=recap.length?recap.map(item=>`<li><strong>${item.step}. ${escapeHtml(item.scene)}</strong><span>${escapeHtml(item.choice)} → ${escapeHtml(item.destination)}</span></li>`).join(''):'<li>Your choices will appear here as the story unfolds.</li>';document.getElementById('journeyRecapCount').textContent=recap.length+' choice'+(recap.length===1?'':'s');const roads=unwrittenRoads(state);renderRoads(roads);document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';{const start=document.getElementById('startReading');if(start){const fresh=state.choices.length===0;start.textContent=fresh?'Start reading':'Resume reading';start.setAttribute('aria-label',fresh?'Start reading at the first scene':`Resume reading at ${scenes[state.current].title}`);}}
+function render(scroll=false){story.innerHTML=state.visited.map(sceneHtml).join('');document.body.dataset.haunt=kitchenStatus(state);document.body.dataset.light=state.energy<=1?'low':'ok';document.getElementById('energy').textContent=`✦ Soul-light ${state.energy}`;document.getElementById('memories').textContent=`◇ Memories ${state.memories}`;{const k=kitchenStatus(state),el=document.getElementById('ledger');el.className='ledger '+k;el.textContent=k==='kept'?`${KITCHEN}: still yours.`:k==='given'?`${KITCHEN}: given to the guardian.`:`${KITCHEN}: reclaimed.`;const ledgerBody=document.getElementById('memoryLedgerBody');if(ledgerBody)ledgerBody.innerHTML=memoryLedger(state).map(item=>`<dl><dt>Memory</dt><dd>${escapeHtml(item.name)}</dd><dt>Status</dt><dd>${escapeHtml(item.label)}</dd><dt>Consequence</dt><dd>${escapeHtml(item.consequence)}</dd></dl><ol class="memory-history">${item.history.map(event=>`<li><strong>${escapeHtml(event.label)}</strong><span>${escapeHtml(event.scene)} · ${escapeHtml(event.detail)}</span></li>`).join('')}</ol>`).join('');}renderSceneIndex();renderBookmarks();renderReaderNotes();document.getElementById('chapterProgress').textContent=state.completed?(scenes[state.current].continues?('Chapter '+(scenes[state.current].chapter===2?'2':'1')+' complete'):'Story complete'):`${scenes[state.current].chapter===2?'Ch. 2 · ':''}Scene ${state.visited.length}`;const recap=journeyRecap(state),recapList=document.getElementById('journeyRecapList');if(recapList)recapList.innerHTML=recap.length?recap.map(item=>`<li><strong>${item.step}. ${escapeHtml(item.scene)}</strong><span>${escapeHtml(item.choice)} → ${escapeHtml(item.destination)}</span></li>`).join(''):'<li>Your choices will appear here as the story unfolds.</li>';document.getElementById('journeyRecapCount').textContent=recap.length+' choice'+(recap.length===1?'':'s');const roads=unwrittenRoads(state);renderRoads(roads);document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';{const start=document.getElementById('startReading');if(start){const fresh=state.choices.length===0;start.textContent=fresh?'Start reading':'Resume reading';start.setAttribute('aria-label',fresh?'Start reading at the first scene':`Resume reading at ${scenes[state.current].title}`);}}
  const current=scenes[state.current];const ending=endingFor(state);const availableChoices=(current.choices||[]).filter(c=>available(state,c)&&!c.ghost&&!c.deduction&&!c.testimony&&!c.waitingName);const waiting=current.choices?.find(c=>c.waitingName);const showWaiting=waiting&&available(state,waiting);const tapMode=document.getElementById('tapCasting').checked;buttons.innerHTML=state.completed?`<div class="endcard"><span class="choice-eyebrow">ENDING UNLOCKED</span><h2>${escapeHtml(ending.title)}</h2><p>${escapeHtml(ending.detail)} Your path is saved in this browser. Begin a different life to find other endings, download this route as a readable transcript, or export a backup to restore it exactly.</p>${current.continues?`<button class="btn" data-choice="continue" data-hold="false">Continue to Chapter ${scenes[state.current].chapter===2?'Three':'Two'} →</button> `:'<button class="btn secondary" id="openKeepsake" type="button" hidden>Read your letter and keepsake</button>'}<button class="btn" id="playAgain">Begin a different life ↶</button><button class="btn ghost" id="downloadRoute" type="button">Download this route (.txt)</button>${roads.length?'<button class="btn ghost" id="exploreRoads" type="button">Explore the roads not taken</button>':''}</div>`:`<div class="choice-eyebrow">YOUR STORY · CHOOSE THE NEXT TURN</div><h2>What will Silas do?</h2><div class="choice-list">${availableChoices.map(c=>`<button type="button" class="choice" data-choice="${escapeHtml(c.id)}" data-hold="${!!c.hold}">${escapeHtml(tapMode&&c.hold?c.label.replace(/^Hold to /,'Tap to '):c.label)} ${c.hold&&!tapMode?'<span class="hold-tip">HOLD 0.7s</span>':''}<span class="progress"></span></button>`).join('')}</div>${showWaiting?'<button class="btn secondary" id="waitingName" type="button">Read the waiting name</button>':''}${state.current==='c3_underside'?'<button class="btn secondary" id="openDeduction" type="button">Open the deduction board</button>':''}<div class="choice-notice">${availableChoices.some(c=>c.hold)?(tapMode?'Tap to cast, or use Enter or Space when the choice is focused.':'Hold to cast, or use Enter or Space when the choice is focused. You can also enable tap-to-cast.'):'Every choice changes your journey; try replaying to find another ending.'}</div>`;
  if(state.completed){buttons.querySelector('#playAgain').addEventListener('click',reset);buttons.querySelector('#downloadRoute').addEventListener('click',downloadRoute);const keepsakeAction=buttons.querySelector('#openKeepsake');if(keepsakeAction)keepsakeAction.addEventListener('click',openEarnedKeepsake);const cont=buttons.querySelector('[data-choice=continue]');if(cont)cont.addEventListener('click',()=>makeChoice('continue'));const explore=buttons.querySelector('#exploreRoads');if(explore)explore.addEventListener('click',()=>{const el=document.getElementById('unwrittenRoads');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}else{setupChoices();const waitingButton=buttons.querySelector('#waitingName');if(waitingButton)waitingButton.addEventListener('click',()=>makeChoice('waitingName'));const open=buttons.querySelector('#openDeduction');if(open)open.addEventListener('click',()=>{const el=document.getElementById('deductionBoard');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}if(!save(key,state))toast('Storage unavailable. Export your journey to keep it.');
  document.getElementById('rewind').disabled=state.choices.length===0;
@@ -406,6 +491,18 @@ function reset(){
  state=initial();testimonySeen.registrar=false;testimonySeen.bellkeeper=false;transition(()=>render());window.scrollTo({top:0,behavior:'auto'});
 }
 document.getElementById('bookmarkHere').addEventListener('click',()=>{const before=validBookmarks(bookmarks,state).length;bookmarks=addBookmark(bookmarks,state);save('necroscroll.bookmarks.v1',bookmarks);renderBookmarks();toast(bookmarks.length>before?'Bookmarked.':'Already bookmarked, or the limit of 8 is reached.');});
+document.getElementById('saveNote').addEventListener('click',saveReaderNote);
+document.getElementById('cancelNoteEdit').addEventListener('click',()=>{noteFormReset();document.getElementById('noteScene')?.focus({preventScroll:true});});
+document.getElementById('exportNotes').addEventListener('click',exportReaderNotes);
+document.getElementById('noteScene').addEventListener('change',event=>{
+ const scene=event.target.value,existing=readerNotes.find(note=>note.scene===scene),text=document.getElementById('noteText'),count=document.getElementById('noteCount'),saveButton=document.getElementById('saveNote'),cancel=document.getElementById('cancelNoteEdit');
+ noteEditing=existing?scene:null;
+ if(text){text.value=existing?existing.text:'';text.removeAttribute('aria-invalid');}
+ if(count)count.textContent=(existing?existing.text.length:0)+' / '+MAX_NOTE_CHARS;
+ if(saveButton)saveButton.textContent=existing?'Save changes':'Save note';
+ if(cancel)cancel.hidden=!existing;
+});
+document.getElementById('noteText').addEventListener('input',event=>{event.target.removeAttribute('aria-invalid');const count=document.getElementById('noteCount');if(count)count.textContent=event.target.value.length+' / '+MAX_NOTE_CHARS;});
 document.getElementById('startReading').addEventListener('click',goToLatestScene);
 document.getElementById('jumpToChoice').addEventListener('click',focusCurrentChoice);
 document.getElementById('samplePreviewToggle').addEventListener('click',()=>document.getElementById('samplePreviewToggle').getAttribute('aria-expanded')==='true'?closeSamplePreview():openSamplePreview());
