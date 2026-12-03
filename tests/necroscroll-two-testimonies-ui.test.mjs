@@ -13,6 +13,9 @@ test('the optional testimony layer is rendered with native buttons and a textual
   assert.match(app, /What changes: the name is the same; the ending is not/);
   assert.match(app, /Leave the line unanswered/);
   assert.match(app, /available\(state,c\)&&!c\.ghost&&!c\.deduction&&!c\.testimony/);
+  assert.match(app, /ghost-panel-\$\{id\}-\$\{index\}/);
+  assert.match(app, /testimony-\$\{key\}-\$\{index\}/);
+  assert.match(app, /getAttribute\('aria-controls'\)/);
 });
 
 test('testimony styling uses existing tokens and disables motion on request', () => {
@@ -25,7 +28,7 @@ test('a runnable local Chromium acceptance script covers lock, compare, detour, 
   const url = new URL('../tests/necroscroll-two-testimonies.browser.cjs', import.meta.url);
   assert.ok(existsSync(url), 'browser script exists');
   const script = readFileSync(url, 'utf8');
-  for (const token of ['BASE_URL', 'testimony-toggle', 'Leave the line unanswered', 'witnessNote', 'reducedMotion', 'isMobile']) {
+  for (const token of ['BASE_URL', 'testimony-toggle', 'Leave the line unanswered', 'witnessNote', 'reducedMotion', 'isMobile', 'storyIds', 'aria-controls']) {
     assert.ok(script.includes(token), token);
   }
 });

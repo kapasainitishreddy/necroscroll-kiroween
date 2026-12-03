@@ -14,7 +14,7 @@ function block(start, end) {
 }
 
 test('Ghost Ink is rendered inside visited scenes with a tap/keyboard button and reduced-motion variant', () => {
-  assert.match(app, /ghostInkHtml\(id\)/);
+  assert.match(app, /ghostInkHtml\(id,index\)/);
   assert.match(app, /function setupGhostInk/);
   assert.match(app, /ghost-ink-toggle/);
   assert.match(app, /aria-expanded/);

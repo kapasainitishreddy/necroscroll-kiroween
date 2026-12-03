@@ -24,7 +24,7 @@ Status: implemented on `feature/two-testimonies` from deployed `5c76273e881e8d6d
 
 ## Accessibility and presentation
 
-- Native buttons with `aria-expanded`/`aria-controls`; both accounts can remain open for comparison.
+- Native buttons with `aria-expanded`/`aria-controls`; both accounts can remain open for comparison. IDs are unique per rendered visit (`ghost-panel-<scene>-<index>`, `testimony-<witness>-<index>`), so a repeated scene cannot cross-wire an old panel to the current button. Only the latest current visit renders the actionable Two Testimonies controls; earlier visits keep their Ghost Ink text and any earned outcome.
 - `role=status`/`aria-live=polite` textual signal explains the change; no color, motion or audio is required.
 - 44px minimum targets, existing Gothic tokens, reduced-motion variant, mobile single-column layout.
 - No engine, runtime dependency, copied prose or third-party assets.

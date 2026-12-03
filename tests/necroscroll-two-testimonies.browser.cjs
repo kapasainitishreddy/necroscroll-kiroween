@@ -31,9 +31,14 @@ async function openDetails(page, id) {
   await page.locator('#' + id).evaluate(el => { el.open = true; });
 }
 async function openGhost(page) {
-  const toggle = page.locator('#story .ghost-ink-toggle');
+  const article = page.locator('#story article').last();
+  const toggle = article.locator('.ghost-ink-toggle');
   await toggle.waitFor({ state: 'visible' });
+  const controls = await toggle.getAttribute('aria-controls');
+  assert.ok(controls, 'Ghost Ink toggle names its own panel');
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  await article.locator('#' + controls).waitFor({ state: 'visible' });
+  return article;
 }
 async function journalCount(page, expected) {
   await openDetails(page, 'endingJournal');
@@ -49,28 +54,45 @@ async function runDesktop(page) {
   await heading(page, 'Who Signs For the Dead');
   assert.equal(await page.locator('.testimony').count(), 0, 'locked before the margin return');
 
-  await page.locator('#story .ghost-route').click();
+  await openGhost(page);
+  await page.locator('#story article').last().locator('.ghost-route').click();
   await heading(page, 'The Hand Between the Lines');
   assert.equal(await page.locator('.testimony').count(), 0, 'still locked inside the margin');
   await choose(page, 'return');
   await heading(page, 'Who Signs For the Dead');
   await openGhost(page);
-
-  const toggles = page.locator('#story .testimony-toggle');
+  const storyIds = await page.locator('#story [id]').evaluateAll(els => els.map(el => el.id));
+  assert.equal(new Set(storyIds).size, storyIds.length, 'every rendered scene id is unique');
+  const ghostArticles = page.locator('#story article:has(.ghost-ink-toggle)');
+  assert.equal(await ghostArticles.count(), 2, 'both visits keep their Ghost Ink text');
+  assert.equal(await ghostArticles.first().locator('.ghost-ink-panel').isVisible(), false, 'the older panel stays closed');
+  assert.equal(await ghostArticles.last().locator('.ghost-ink-panel').isVisible(), true, 'the current panel opens');
+  const current = page.locator('#story article').last();
+  const toggles = current.locator('.testimony-toggle');
   assert.equal(await toggles.count(), 2);
-  assert.equal(await page.locator('#story .testimony-action').isVisible(), false);
+  assert.equal(await current.locator('.testimony-action').isVisible(), false);
 
-  // Keyboard: Enter opens the Registrar, Space opens the bellkeeper.
-  await toggles.nth(0).focus();
+  // Keyboard: Enter opens the Registrar, Space opens the bellkeeper, each via its own aria-controls.
+  const registrar = toggles.nth(0);
+  const registrarPanel = await registrar.getAttribute('aria-controls');
+  assert.ok(registrarPanel);
+  await registrar.focus();
   await page.keyboard.press('Enter');
-  assert.match(await page.locator('#testimony-registrar').textContent(), /Ada Venn/);
-  assert.match(await page.locator('.testimony-signal').textContent(), /Registrar’s account ends in a debt/);
-  await toggles.nth(1).focus();
+  assert.equal(await registrar.getAttribute('aria-expanded'), 'true');
+  await current.locator('#' + registrarPanel).waitFor({ state: 'visible' });
+  assert.match(await current.locator('#' + registrarPanel).textContent(), /Ada Venn/);
+  assert.match(await current.locator('.testimony-signal').textContent(), /Registrar’s account ends in a debt/);
+  const bellkeeper = toggles.nth(1);
+  const bellkeeperPanel = await bellkeeper.getAttribute('aria-controls');
+  assert.ok(bellkeeperPanel);
+  await bellkeeper.focus();
   await page.keyboard.press(' ');
-  assert.match(await page.locator('#testimony-bellkeeper').textContent(), /last space is not ours to fill/);
-  assert.match(await page.locator('.testimony-signal').textContent(), /What changes/);
+  assert.equal(await bellkeeper.getAttribute('aria-expanded'), 'true');
+  await current.locator('#' + bellkeeperPanel).waitFor({ state: 'visible' });
+  assert.match(await current.locator('#' + bellkeeperPanel).textContent(), /last space is not ours to fill/);
+  assert.match(await current.locator('.testimony-signal').textContent(), /What changes/);
 
-  const action = page.locator('#story .testimony-action');
+  const action = current.locator('.testimony-action');
   await action.waitFor({ state: 'visible' });
   assert.match(await action.textContent(), /Leave the line unanswered/);
   await action.click();
@@ -80,14 +102,14 @@ async function runDesktop(page) {
   await choose(page, 'witnessNote');
   await heading(page, 'Who Signs For the Dead');
   await openGhost(page);
-  assert.match(await page.locator('.testimony-outcome').textContent(), /A witness note rests in the last space/);
+  assert.match(await page.locator('#story article').last().locator('.testimony-outcome').textContent(), /A witness note rests in the last space/);
   await openDetails(page, 'deductionBoard');
   await page.locator('.evidence-item', { hasText: 'The unanswered witness' }).waitFor({ state: 'visible' });
 
   // Reload and verify the replayed outcome and journey integrity.
   await page.reload();
   await openGhost(page);
-  assert.match(await page.locator('.testimony-outcome').textContent(), /A witness note rests in the last space/);
+  assert.match(await page.locator('#story article').last().locator('.testimony-outcome').textContent(), /A witness note rests in the last space/);
   await page.locator('details.reader-opts').evaluate(el => { el.open = true; });
   await page.locator('#verifyJourney').click();
   assert.match(await page.locator('.toast').textContent(), /Journey replay verified/);
@@ -109,9 +131,12 @@ async function mobileSmoke(browser, saved) {
   }, saved);
   await page.reload();
   await openGhost(page);
-  const toggle = page.locator('#story .testimony-toggle').first();
+  const current = page.locator('#story article').last();
+  const toggle = current.locator('.testimony-toggle').first();
+  const controls = await toggle.getAttribute('aria-controls');
+  assert.ok(controls);
   await toggle.click();
-  const view = page.locator('#testimony-registrar');
+  const view = current.locator('#' + controls);
   await view.waitFor({ state: 'visible' });
   assert.equal(await view.evaluate(el => getComputedStyle(el).animationName), 'none');
   const box = await toggle.boundingBox();

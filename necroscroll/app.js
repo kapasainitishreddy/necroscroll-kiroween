@@ -72,33 +72,34 @@ function takeAnotherRoad(step,id){
  const heading=story.querySelector('article:last-child h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 }
 function persistReaderPrefs(){prefs.tap=document.getElementById('tapCasting').checked;prefs.reading=document.getElementById('readingMode').checked;prefs.scale=readerScale;save('necroscroll.prefs.v1',prefs);document.body.style.setProperty('--reader-scale',String(readerScale));document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';}
-function sceneHtml(id,index){const sc=scenes[id],last=index===state.visited.length-1;return `<article id="scene-${index}" class="scene ${sc.ending?'outcome':''}"><img loading="${index===0?'eager':'lazy'}" class="scene-image" alt="Original illustrated scene: ${escapeHtml(sc.title)}" src="assets/chapter${sc.chapter===1?1:2}-${sc.image}.png"><div class="scene-content"><span class="scene-number">${escapeHtml(sc.eyebrow)} · ${index+1}</span><h2>${escapeHtml(sc.title)}</h2><p>${escapeHtml(sceneText(id,state))}</p>${memoryEcho(id,state)?`<p class="echo">${escapeHtml(memoryEcho(id,state))}</p>`:''}<blockquote>${escapeHtml(sc.quote)}</blockquote>${memoryCardHtml(id)}${ghostInkHtml(id)}</div></article>`;}
+function sceneHtml(id,index){const sc=scenes[id],last=index===state.visited.length-1;return `<article id="scene-${index}" class="scene ${sc.ending?'outcome':''}"><img loading="${index===0?'eager':'lazy'}" class="scene-image" alt="Original illustrated scene: ${escapeHtml(sc.title)}" src="assets/chapter${sc.chapter===1?1:2}-${sc.image}.png"><div class="scene-content"><span class="scene-number">${escapeHtml(sc.eyebrow)} · ${index+1}</span><h2>${escapeHtml(sc.title)}</h2><p>${escapeHtml(sceneText(id,state))}</p>${memoryEcho(id,state)?`<p class="echo">${escapeHtml(memoryEcho(id,state))}</p>`:''}<blockquote>${escapeHtml(sc.quote)}</blockquote>${memoryCardHtml(id)}${ghostInkHtml(id,index)}</div></article>`;}
 function priceText({cost,remaining}){return `Cost: ${cost} ${cost===1?'memory':'memories'} · ${remaining} ${remaining===1?'memory remains':'memories remain'}`;}
 function memoryCardHtml(id){const mc=memoryCardFor(id,state);if(!mc)return '';
  if(mc.role==='absence')return `<div class="memory-card absence" role="note"><span class="mc-icon" aria-hidden="true">◇</span><span>${escapeHtml(mc.name)}: given to the guardian. The story remembers the absence.</span></div>`;
  if(mc.price)return `<div class="memory-card ${mc.status} price-paid" role="note"><div class="mc-label">THE PRICE PAID</div><div class="mc-name">${escapeHtml(mc.name)}</div><div class="mc-status">${escapeHtml(priceText(mc.price))}</div></div>`;
  return `<div class="memory-card ${mc.status}" role="note"><div class="mc-label">${mc.role==='sacrifice'?'THE PRICE':'RETURNED'}</div><div class="mc-name">${escapeHtml(mc.name)}</div><div class="mc-status">${mc.status==='given'?'This memory is gone. Later scenes will echo what is missing; the story does not silently refund it.':'The memory has returned, and later scenes reflect the change.'}</div></div>`;}
-function ghostInkHtml(id){
+function ghostInkHtml(id,index){
  const ghost=ghostInkFor(id,state);if(!ghost)return '';
- const panelId='ghost-panel-'+id;
+ const panelId=`ghost-panel-${id}-${index}`;
  const action=ghost.used?'<p class="ghost-ink-note">This road is already part of your journey.</p>':ghost.available?`<button type="button" class="btn ghost ghost-route" data-ghost-scene="${id}" data-ghost-choice="${ghost.choice}">Follow the hidden line</button>`:'<p class="ghost-ink-note">The line fades for now.</p>';
- return `<div class="ghost-ink"><button type="button" class="ghost-ink-toggle" aria-expanded="false" aria-controls="${panelId}">Ghost ink · ${escapeHtml(ghost.title)}</button><div class="ghost-ink-panel" id="${panelId}" hidden><p>${escapeHtml(ghost.text)}</p>${action}${testimonyHtml(id)}</div></div>`;
+ return `<div class="ghost-ink"><button type="button" class="ghost-ink-toggle" aria-expanded="false" aria-controls="${panelId}">Ghost ink · ${escapeHtml(ghost.title)}</button><div class="ghost-ink-panel" id="${panelId}" hidden><p>${escapeHtml(ghost.text)}</p>${action}${testimonyHtml(id,index)}</div></div>`;
 }
-function testimonyHtml(id){
+function testimonyHtml(id,index){
  const view=testimonyFor(id,state);if(!view)return '';
+ const currentVisit=id===state.current&&index===state.visited.length-1;
+ if(!currentVisit)return view.used?`<div class="testimony"><p class="testimony-outcome">${view.outcome==='note'?'A witness note rests in the last space.':'The last space remains unanswered.'}</p></div>`:'';
  const parts=[`<div class="testimony" data-testimony="${id}"><h3 class="testimony-title">Two Testimonies</h3>`];
  if(view.used)parts.push(`<p class="testimony-outcome">${view.outcome==='note'?'A witness note rests in the last space.':'The last space remains unanswered.'}</p>`);
  for(const key of ['registrar','bellkeeper']){
   const item=view[key];if(!item)continue;
-  const seen=testimonySeen[key]===true;
-  parts.push(`<button type="button" class="testimony-toggle" data-testimony-view="${key}" aria-expanded="${seen}" aria-controls="testimony-${key}">${escapeHtml(item.label)}</button><div class="testimony-view" id="testimony-${key}" ${seen?'':'hidden'}><p>${escapeHtml(item.text)}</p></div>`);
+  const seen=testimonySeen[key]===true,panelId=`testimony-${key}-${index}`;
+  parts.push(`<button type="button" class="testimony-toggle" data-testimony-view="${key}" aria-expanded="${seen}" aria-controls="${panelId}">${escapeHtml(item.label)}</button><div class="testimony-view" id="${panelId}" ${seen?'':'hidden'}><p>${escapeHtml(item.text)}</p></div>`);
  }
  if(!view.bellkeeper)parts.push('<p class="testimony-note">Another account is not yet earned.</p>');
  const both=!!(view.registrar&&view.bellkeeper&&testimonySeen.registrar&&testimonySeen.bellkeeper);
  const signal=both?'What changes: the name is the same; the ending is not.':testimonySeen.registrar?'The Registrar’s account ends in a debt.':testimonySeen.bellkeeper?'The bellkeeper’s account ends in an unanswered space.':'Two witnesses, one line. Open each account.';
  parts.push(`<p class="testimony-signal" role="status" aria-live="polite">${signal}</p>`);
- if(view.ready&&id===state.current)parts.push(`<button type="button" class="btn secondary testimony-action" ${both?'':'hidden'}>Leave the line unanswered</button>`);
- else if(view.ready&&id!==state.current)parts.push('<p class="testimony-note">Return to this page in your current journey to answer the line.</p>');
+ if(view.ready)parts.push(`<button type="button" class="btn secondary testimony-action" ${both?'':'hidden'}>Leave the line unanswered</button>`);
  parts.push('</div>');
  return parts.join('');
 }
@@ -109,7 +110,7 @@ function setupGhostInk(){
 function setupTestimonies(){
  for(const btn of story.querySelectorAll('.testimony-toggle')){btn.addEventListener('click',()=>{
   const key=btn.dataset.testimonyView;testimonySeen[key]=!testimonySeen[key];
-  const panel=document.getElementById('testimony-'+key);if(panel)panel.hidden=!testimonySeen[key];
+  const panel=document.getElementById(btn.getAttribute('aria-controls'));if(panel)panel.hidden=!testimonySeen[key];
   btn.setAttribute('aria-expanded',String(testimonySeen[key]));
   const container=btn.closest('.testimony');if(!container)return;
   const view=testimonyFor(container.dataset.testimony,state);if(!view)return;
