@@ -2,6 +2,7 @@ import {undoable,transition} from '../shared/product-ui/interactions.js';
 import {scenes,initial,choose,available,validateSaved,endingFor,rewind,sceneText,replayChoices,memoryEcho,kitchenStatus,KITCHEN,memoryLedger,journeyRecap,memoryCardFor,chapterIndex,addBookmark,removeBookmark,bookmarkView,returnToBookmark,validBookmarks,endingShelfView,unwrittenRoads,takeRoad,earnedClues,ghostInkFor,testimonyFor,INTERPRETATIONS,deductionFor,deductionResponse,runRecord,journalView,compareRuns,JOURNAL_VERSION,CLUES} from './story.js';
 import {load,save,escapeHtml,download,toast} from '../shared/common.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
+import {createBackup,parseBackup,restoreBackup,backupSize,MAX_BACKUP_BYTES,BACKUP_KEYS} from './backup.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
 installAudioToggle();
 const key='kiroween.necroscroll.chapter1.v1';let state=validateSaved(load(key,initial()));
@@ -31,9 +32,10 @@ function readJournal(){
  const view=journalView(raw);
  return {view,notice:view.truncated?'Only the 50 most recent verified runs are kept.':view.recovered?'Some journal entries could not be verified and were removed.':''};
 }
-const journalLoad=readJournal();let journal=journalLoad.view,journalNotice=journalLoad.notice,journalSelection={a:null,b:null};
+const journalLoad=readJournal();let journal=journalLoad.view,journalNotice=journalLoad.notice,journalSelection={a:null,b:null},suppressJournalRecord=false;
 function saveJournal(){return save(JOURNAL_KEY,{version:JOURNAL_VERSION,runs:journal.runs});}
 function recordCurrentRun(){
+ if(suppressJournalRecord)return;
  const record=runRecord(state,Date.now());if(!record||journal.runs.some(run=>run.id===record.id))return;
  const next=journalView({version:JOURNAL_VERSION,runs:[...journal.runs,record]});journal=next;
  if(!saveJournal())journalNotice='Journal storage is unavailable; this run will not survive a reload.';
@@ -221,7 +223,8 @@ function reset(){const previous=structuredClone(state);undoable('New journey sta
 document.getElementById('bookmarkHere').addEventListener('click',()=>{const before=validBookmarks(bookmarks,state).length;bookmarks=addBookmark(bookmarks,state);save('necroscroll.bookmarks.v1',bookmarks);renderBookmarks();toast(bookmarks.length>before?'Bookmarked.':'Already bookmarked, or the limit of 8 is reached.');});
 document.getElementById('startReading').addEventListener('click',goToLatestScene);
 document.getElementById('restart').addEventListener('click',reset);
-document.getElementById('export').addEventListener('click',()=>download('necroscroll-the-last-bell-journey.json',{...state,ending:endingFor(state)||null}));
+const hasSavedProgress=()=>{if(state.choices.length>0||validBookmarks(bookmarks,state).length>0||journal.runs.length>0)return true;try{return [BACKUP_KEYS.journey,BACKUP_KEYS.bookmarks,BACKUP_KEYS.journal].some(k=>localStorage.getItem(k)!==null);}catch{return true;}};
+document.getElementById('export').addEventListener('click',()=>{try{const backup=createBackup({state,bookmarks,journal});if(backupSize(backup)>MAX_BACKUP_BYTES)return toast('Backup is too large to export safely.');download('necroscroll-reader-backup.json',backup);}catch{toast('Backup could not be created.');}});
 document.getElementById('verifyJourney').addEventListener('click',()=>{try{const replayed=replayChoices(state.choices);const verified=JSON.stringify(replayed)===JSON.stringify(state);toast(verified?'Journey replay verified: '+state.choices.length+' choices reproduce this exact story state.':'Replay mismatch: the visible journey differs from the recorded choices.');}catch(error){toast('Journey verification failed: '+error.message);}});
 render();
 
@@ -235,8 +238,22 @@ for(const id of ['tapCasting','readingMode'])document.getElementById(id).addEven
 document.getElementById('fontDown').addEventListener('click',()=>{readerScale=Math.max(0.9,Math.round((readerScale-0.1)*10)/10);persistReaderPrefs();});
 document.getElementById('fontUp').addEventListener('click',()=>{readerScale=Math.min(1.5,Math.round((readerScale+0.1)*10)/10);persistReaderPrefs();});
 document.getElementById('importJourney').addEventListener('change',async e=>{
-  try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw new Error('Maximum journey size is 100 KB.');const raw=JSON.parse(await file.text());const verified=replayChoices(raw.choices);if(raw.current!==verified.current)throw new Error('Journey scene does not match its choices.');const previous=structuredClone(state);undoable('Journey imported',()=>{state=previous;render(true);});state=verified;render(true);toast('Journey restored from verified choices.');}
-  catch(error){toast('Import rejected: '+error.message);}finally{e.target.value='';}
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>MAX_BACKUP_BYTES)throw new Error('Backup is larger than 1 MB.');
+  let raw;try{raw=JSON.parse(await file.text());}catch{throw new Error('The file is not valid JSON.');}
+  const parsed=parseBackup(raw);if(!parsed.ok)throw new Error(parsed.error);
+  if(hasSavedProgress()){
+   const message=parsed.kind==='backup'?'Replace this journey, its bookmarks and ending journal with the backup? Export your current data first if you need it.':'Replace this journey with the legacy journey? Your bookmarks and ending journal will stay as they are.';
+   if(!confirm(message)){toast('Restore cancelled. Your current journey is unchanged.');return;}
+  }
+  const restored=restoreBackup(localStorage,parsed);if(!restored.ok)throw new Error(restored.error);
+  state=restored.journey;
+  if(restored.kind==='backup'){bookmarks=restored.bookmarks;journal=restored.journal;journalNotice='';}
+  suppressJournalRecord=true;try{render(true);}finally{suppressJournalRecord=false;}
+  toast(restored.kind==='backup'?'Backup restored: journey, bookmarks and journal.':'Legacy journey restored. Bookmarks and journal were left unchanged.');
+ }catch(error){toast('Restore rejected: '+error.message);}
+ finally{e.target.value='';}
 });
 document.getElementById('testDeduction').addEventListener('click',()=>{
  const result=deductionFor(state,deduction.interpretation,deduction.pins);deductionMessage=deductionResponse(result);

@@ -63,6 +63,7 @@ Node 20+. No login, AI API or payments required for the included story.
 - **Two Testimonies:** after returning from the original hidden passage, Ghost Ink gains an optional second layer. Two earned witnesses describe the same line; opening both with click, Enter or Space reveals what changes and unlocks one compact detour. Leave a witness note or return carrying silence, with replay-verified outcomes and no terminal journal entry.
 - **Deduction board:** pin only clues earned in the current journey, choose an interpretation and test it. Wrong evidence or meaning produces an in-world recoverable response; the verified pair opens the Registrar’s route. Pins and interpretation persist locally and are revalidated against the replayed journey.
 - **Ending journal:** terminal runs are stored locally with a versioned, replay-verified schema. Chapter endings that continue into a later chapter stay out of the journal. Compare two completed runs side by side using only scenes and clues they actually earned. Edited, impossible, intermediate, duplicate or oversized entries are dropped or bounded with a notice.
+- **Reader backup:** Export backup downloads a versioned JSON file containing the journey, valid bookmarks and verified terminal journal. Restore validates everything before asking to replace saved progress, writes and reads back all keys before updating the UI, and rolls back earlier writes if a later key fails. Older journey-only JSON still restores only the journey; preferences and deduction pins are excluded.
 - **Text size:** reader text size can be adjusted and persists locally.
 - **Verify Journey Replay:** recomputes the current state from the recorded choices and reports whether the result matches. This is a deterministic integrity check, not an AI playtest or proof that every possible path is bug-free.
 
@@ -98,6 +99,9 @@ Test files in `tests/`:
 - `tests/necroscroll-two-testimonies.browser.cjs` (local Playwright acceptance)
 - `tests/necroscroll-entry-ui.test.mjs`
 - `tests/necroscroll-entry.browser.cjs` (local Playwright acceptance)
+- `tests/necroscroll-backup.test.mjs`
+- `tests/necroscroll-backup-ui.test.mjs`
+- `tests/necroscroll-backup.browser.cjs` (local Playwright acceptance)
 
 ## Credits and licenses
 

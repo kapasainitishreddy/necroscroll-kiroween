@@ -124,3 +124,5 @@ body.reading-mode[data-product="necroscroll"]::after{display:none}
 .hero-start{min-height:48px;padding:12px 24px;margin:2px auto 18px;font-size:13px;border-radius:999px;background:#c4e7ca;color:#102019;border:1px solid #d8f3e8;font-weight:700}
 .hero-start:hover:not(:disabled){background:#d8f3e8}
 @media(max-width:720px){.hero-start{width:min(100%,320px);min-height:50px;margin:4px auto 16px}}
+
+.reader-opts-note{flex-basis:100%;font-size:11px;color:#9eb49f;line-height:1.6;margin:4px 0 0;text-align:center}

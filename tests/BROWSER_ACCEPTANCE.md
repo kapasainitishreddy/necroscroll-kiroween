@@ -72,3 +72,18 @@ ENTRY_BROWSER_OK first-screen start focus choice reload resume save-unchanged
 ```
 
 It verifies the action is on the first phone screen, Start reading focuses the first scene, a real choice updates the save, reload changes the label to Resume reading, and the shortcut focuses the actual current scene without changing save bytes or adding a journal entry. Not executed in this sandbox.
+## Reader backup transfer
+
+`necroscroll-backup.browser.cjs` downloads a real backup from one Chromium context and restores it in a fresh context:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-backup.browser.cjs
+```
+
+Expected final line:
+
+```text
+BACKUP_BROWSER_OK download fresh-restore bookmark journal legacy cancel malformed rollback
+```
+
+It verifies the restored bookmark and terminal journal after reload, legacy journey-only restore with confirm/cancel, malformed-file rejection, and a simulated last-key quota failure that must leave every saved key byte-identical. Not executed in this sandbox.
