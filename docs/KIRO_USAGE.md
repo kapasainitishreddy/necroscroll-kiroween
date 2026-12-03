@@ -130,3 +130,10 @@ New tests:
 - `tests/necroscroll-submission-polish.browser.cjs`, a 390×844 touch, reduced-motion keyboard path. It was syntax-checked only, because no browser runtime is available offline in the sandbox.
 
 Category, theme and audience notes are in `.kiro/specs/necroscroll/submission-polish.md` and the READMEs. No play-testing or judging results are claimed. Cache token `necroscroll-a3a1452ef809`.
+
+## Earned-route comparison (Dec 2, Kiro Web)
+Model: Claude Opus 5.5 in Kiro Web, as reported by the session; no other model or agent. Base `ceee93718d30018407e159ddb85cd87fb3c0e81a`.
+
+`necroscroll/route-compare.js` compares two verified journal runs by replaying both. It finds the shared opening, the first divergence and the first reconvergence, labelling revisits by path position and visit number. It reports only recorded differences (waiting name, witness, Registrar, soul-light, memories, final-scene closing, letters) and reuses `compareRuns`, `letterForRun`, `memoryLedger` and the transcript's `controlNote`. The Ending journal gains a same-ending shortcut, a read-only **How these two runs differ** section and a bounded LF plain-text download. Showcase: the speak/leave waiting-name paths both reach The Living Chorus with different closing sentences and letters.
+
+Tests: `tests/necroscroll-route-compare.test.mjs` (6), `tests/necroscroll-route-compare-ui.test.mjs` (5); `tests/necroscroll-route-compare.browser.cjs` is syntax-checked only, because the sandbox has no Chromium. The render functions were also smoke-run against a minimal DOM stub. Acceptance: `.kiro/specs/necroscroll/route-comparison.md`. Cache token `necroscroll-77175dfa5c98`; suite 244/244.

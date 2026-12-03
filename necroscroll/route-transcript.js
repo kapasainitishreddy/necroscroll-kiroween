@@ -4,7 +4,7 @@ const KITCHEN_RX = /the smell of his childhood kitchen/ig;
 const GIVEN = '[a memory that was given away]';
 
 /** Earned choices that are not ordinary choice buttons; the note says which existing control opens them. */
-function controlNote(choice) {
+export function controlNote(choice) {
   const option = scenes[choice.from]?.choices?.find(c => c.id === choice.id);
   if (option?.ghost) return ' (open the scene’s Ghost Ink reading)';
   if (option?.testimony) return ' (open Ghost Ink and read both testimonies)';

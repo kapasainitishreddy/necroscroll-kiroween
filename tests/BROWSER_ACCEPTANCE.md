@@ -169,3 +169,19 @@ At 390×844 with touch and reduced motion, the script checks several things:
 - A continuing chapter ending shows the route download but no letter or keepsake action.
 
 After a keyboard path to The Living Chorus, **Read your letter and keepsake** opens the journal, reveals `#keepsake-0` and `#letter-card-0` and focuses the keepsake toggle, with byte-identical storage. Both transcript downloads are saved and must match. They contain the ending, exact choices and replay notes, and no other endings or unvisited scenes. A reload keeps the action working. Not executed in this sandbox.
+
+## Earned-route comparison
+
+`necroscroll-route-compare.browser.cjs` plays the two Chapter Three waiting-name paths (speak, then leave) by keyboard at 390×844 with touch and reduced motion:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-route-compare.browser.cjs
+```
+
+Expected final line:
+
+```text
+ROUTE_COMPARE_BROWSER_OK one-run-hidden same-ending keyboard divergence reconvergence letters export read-only selectors reload
+```
+
+With one run, the comparison and shortcut are absent. With two, Enter on the same-ending shortcut focuses **How these two runs differ**, which must show the divergence at step 24, reconvergence at the second visit of How Orris Will Remember, the waiting-name difference, both closing sentences and both letters, with no other endings or unvisited scenes. The saved `.txt` is split with `/\r?\n/`. Storage bytes must not change; the Run A/Run B selectors, keepsake and letter controls keep working; reload rebuilds the comparison. Not executed in this sandbox.
