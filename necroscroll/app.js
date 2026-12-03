@@ -4,6 +4,7 @@ import {load,save,escapeHtml,download,toast} from '../shared/common.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 import {createBackup,parseBackup,restoreBackup,backupSize,MAX_BACKUP_BYTES,BACKUP_KEYS} from './backup.js';
 import {letterForRun} from './letters.js';
+import {keepsakeForRun,keepsakeHtml} from './keepsake.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
 installAudioToggle();
 const key='kiroween.necroscroll.chapter1.v1';let state=validateSaved(load(key,initial()));
@@ -165,6 +166,21 @@ function jumpToScene(id){
 }
 function comparisonLine(label,value){const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value||'None'));return p;}
 function fillRunSelect(el,runs,selected){el.replaceChildren(...runs.map((run,index)=>{const option=document.createElement('option');option.value=run.id;option.textContent=`${index+1}. ${run.ending} · ${run.steps} choices`;option.selected=run.id===selected;return option;}));}
+function renderKeepsake(host,model){
+ host.replaceChildren();
+ const title=document.createElement('h3');title.className='keepsake-title';title.textContent=model.title;
+ const ending=document.createElement('p');ending.className='keepsake-ending';ending.textContent=model.ending;
+ const meta=document.createElement('p');meta.className='keepsake-meta';meta.textContent=`${model.choiceCount} choices · ${model.sceneCount} scenes · one verified crossing`;
+ const sceneHeading=document.createElement('h4');sceneHeading.textContent='Scenes along the crossing';
+ const sceneList=document.createElement('ol');sceneList.className='keepsake-scenes';
+ for(const scene of model.scenes){const li=document.createElement('li');const strong=document.createElement('strong');strong.textContent=`${scene.number} · ${scene.title}`;li.append(strong);if(scene.excerpt){const p=document.createElement('p');p.textContent=scene.excerpt;li.append(p);}sceneList.append(li);}
+ const choiceHeading=document.createElement('h4');choiceHeading.textContent='The road taken';
+ const choiceList=document.createElement('ol');choiceList.className='keepsake-choices';
+ for(const step of model.steps){const li=document.createElement('li');const from=document.createElement('strong');from.textContent=`${step.step}. ${step.from}`;const choice=document.createElement('p');choice.textContent=step.choice;const to=document.createElement('span');to.textContent='→ '+step.to;li.append(from,choice,to);choiceList.append(li);}
+ host.append(title,ending,meta,sceneHeading,sceneList,choiceHeading,choiceList);
+ if(model.letter){const letterHeading=document.createElement('h4');letterHeading.textContent='Letter from Orris';const sender=document.createElement('p');sender.className='keepsake-sender';sender.textContent=model.letter.sender;const text=document.createElement('p');text.textContent=model.letter.text;host.append(letterHeading,sender,text);}
+ const downloadButton=document.createElement('button');downloadButton.type='button';downloadButton.className='btn secondary keepsake-download';downloadButton.textContent='Download keepsake (HTML)';downloadButton.addEventListener('click',()=>download('ferrymans-keepsake.html',keepsakeHtml(model),'text/html'));host.append(downloadButton);
+}
 function renderJournal(){
  const count=document.getElementById('journalCount');if(count)count.textContent=journal.runs.length+' run'+(journal.runs.length===1?'':'s');
  const notice=document.getElementById('journalNotice');if(notice){notice.textContent=journalNotice;notice.hidden=!journalNotice;}
@@ -178,7 +194,15 @@ function renderJournal(){
   const scenesWrap=document.createElement('div');scenesWrap.className='journal-scenes';scenesWrap.append(document.createTextNode('Visited scenes: '));
   for(const id of run.visited){const link=document.createElement('button');link.type='button';link.className='journal-scene-link';link.dataset.scene=id;link.textContent=sceneTitle(id);link.addEventListener('click',()=>jumpToScene(id));scenesWrap.append(link);}
   const clues=document.createElement('p');clues.className='journal-clues';clues.textContent=run.clues.length?'Earned clues: '+run.clues.map(clueTitle).join('; '):'No clues earned.';
-  li.append(title,meta,scenesWrap,clues);return li;
+  const keepsakeButton=document.createElement('button');keepsakeButton.type='button';keepsakeButton.className='btn ghost keepsake-open';keepsakeButton.setAttribute('aria-expanded','false');keepsakeButton.setAttribute('aria-controls','keepsake-'+index);keepsakeButton.textContent='Ferryman’s Keepsake';
+  const preview=document.createElement('div');preview.className='keepsake-preview';preview.id='keepsake-'+index;preview.hidden=true;
+  keepsakeButton.addEventListener('click',()=>{
+   const open=keepsakeButton.getAttribute('aria-expanded')==='true';
+   if(open){keepsakeButton.setAttribute('aria-expanded','false');preview.hidden=true;return;}
+   if(!preview.dataset.loaded){const model=keepsakeForRun(run);if(model)renderKeepsake(preview,model);else preview.textContent='This run could not be verified.';preview.dataset.loaded='true';}
+   keepsakeButton.setAttribute('aria-expanded','true');preview.hidden=false;
+  });
+  li.append(title,meta,scenesWrap,clues,keepsakeButton,preview);return li;
  }));
  const comparison=document.getElementById('journalComparison');if(!comparison)return;
  if(journal.runs.length<2){comparison.replaceChildren();return;}

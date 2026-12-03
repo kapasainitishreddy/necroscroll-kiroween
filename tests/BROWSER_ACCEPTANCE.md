@@ -132,3 +132,18 @@ LETTERS_BROWSER_OK one-run letter spoken-choice download reload
 ```
 
 It asserts the first terminal run is enough to read a letter, the spoken-name letter is specific, the download is named `orris-letter-1.txt`, and the same verified letter is available after reload. Not executed in this sandbox.
+## Ferryman’s Keepsake
+
+`necroscroll-keepsake.browser.cjs` completes one earned terminal run, opens its keepsake with Enter, downloads the self-contained HTML, and opens that local file in a fresh page:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-keepsake.browser.cjs
+```
+
+Expected final line:
+
+```text
+KEEPSAKE_BROWSER_OK earned-run spoiler-safe legacy offline-html reload
+```
+
+At 390×844 with reduced motion, it asserts the preview shows the verified ending, real scene/choice counts, an exact choice label and the earned Letter from Orris, while excluding other endings and unvisited scene titles. The downloaded `ferrymans-keepsake.html` is saved with `download.saveAs`, checked for script/link/external URLs, then opened through `file://` with request tracking: it must render the same ending and make **no HTTP requests**. A browser-side module check also verifies a legacy run without `id`/`ending` still derives a keepsake and a forged ending is refused. The run remains available after reload and the page has no horizontal overflow. Not executed in this sandbox.

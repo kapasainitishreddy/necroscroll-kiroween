@@ -1,5 +1,5 @@
 /* NecroScroll: public assets only. Personal documents never enter this cache. */
-const CACHE="necroscroll-250acc716a19",PREFIX="necroscroll-";
+const CACHE="necroscroll-2439c32e5877",PREFIX="necroscroll-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",
@@ -11,6 +11,7 @@ const FILES=[
   "manifest.webmanifest",
   "necroscroll/app.js",
   "necroscroll/backup.js",
+  "necroscroll/keepsake.js",
   "necroscroll/letters.js",
   "necroscroll/assets/audio/chapter-open.ogg",
   "necroscroll/assets/audio/light-low.ogg",

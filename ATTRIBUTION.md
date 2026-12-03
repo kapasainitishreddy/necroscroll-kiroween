@@ -69,3 +69,10 @@ The optional Two Testimonies layer uses original prose and the existing replay m
 - Wardrip-Fruin, Mateas, Dow and Sali, “Agency Reconsidered,” DiGRA 2009, https://dl.digra.org/index.php/dl/article/view/369 (DOI 10.26503/dl.v2009i1.369). Applied as design guidance: an optional action appears only when the replay supports the player's earned knowledge, and the interface states what changes. No text or code reused.
 - inkle/ink, https://github.com/inkle/ink , MIT License, Copyright (c) 2025 inkle Ltd. Narrative-state reference only; no ink runtime, compiler, format or source was adopted.
 - Seance, https://devpost.com/software/seance , is a presentation reference only for the legibility of a second account. No code, prose, visual assets or other material was copied, and no license is claimed.
+## Ferryman’s Keepsake research and wording (added 2026-12-02)
+
+The keepsake is original code, layout and prose. It uses no third-party text, code, images or fonts. The following are design references only; all descriptions here are original and no reference wording is reproduced.
+
+- Wardrip-Fruin, Mateas, Dow and Sali, “Agency Reconsidered,” DiGRA 2009, https://dl.digra.org/index.php/dl/article/view/369 (DOI 10.26503/dl.v2009i1.369). The keepsake limits its account to actions supported by the replayed run, rather than presenting imagined or unearned possibilities.
+- *Trail of Secrets* by Grumelkeks and Tobinotron, GitHub Game Off 2024, https://grumelkeks.itch.io/trail-of-secrets . Its repeated runs and hidden finales informed the decision to keep each downloaded keepsake exclusive to the crossing that earned it. No code, prose, art, levels or other assets were reused.
+- Virgil, *Aeneid* Book VI, reference text at https://www.poetryintranslation.com/PITBR/Latin/VirgilAeneidVI.php . The ferryman and passage-token motif informed the keepsake concept only; no translation is quoted, embedded or adapted.

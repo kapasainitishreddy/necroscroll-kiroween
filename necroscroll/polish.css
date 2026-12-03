@@ -143,3 +143,17 @@ body.reading-mode[data-product="necroscroll"]::after{display:none}
 .letter-sender{display:block;color:#dce9d4;font-size:12px;margin-bottom:6px}
 .letter-card p{font-size:13px;line-height:1.8;color:#e0e9e0;margin:0 0 10px}
 .letter-download{min-height:44px}
+
+/* Ferryman's Keepsake: read-only preview and offline HTML download. */
+.keepsake-open{margin-top:8px;min-height:44px}
+.keepsake-preview{margin-top:10px;padding:14px;border:1px dashed #8a7a5a;border-radius:12px;background:#141a16;color:#e0e9e0}
+.keepsake-title{font-size:14px;color:#d6e5ce;margin:0 0 4px}
+.keepsake-ending{font-size:20px;color:#e8ddc8;margin:0 0 4px}
+.keepsake-meta{font-size:11px;color:#aebfb0;margin:0}
+.keepsake-preview h4{font-size:12px;color:#c9b6e8;margin:14px 0 6px}
+.keepsake-scenes,.keepsake-choices{padding-left:20px;font-size:12px;line-height:1.6}
+.keepsake-scenes li{margin-bottom:8px}.keepsake-scenes p{color:#aebfb0;margin:2px 0}
+.keepsake-choices li{margin-bottom:8px}.keepsake-choices p{margin:2px 0;color:#e0e9e0}
+.keepsake-sender{font-weight:700;color:#dce9d4}
+.keepsake-download{margin-top:12px;min-height:44px}
+@media(max-width:520px){.keepsake-preview{padding:12px}}
