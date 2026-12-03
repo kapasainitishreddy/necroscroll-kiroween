@@ -17,7 +17,7 @@ const KEYS = ['kiroween.necroscroll.chapter1.v1', 'necroscroll.bookmarks.v1', 'n
 async function choose(page, id) {
   const button = page.locator(`#currentChoice button[data-choice="${id}"]`);
   await button.waitFor({ state: 'visible', timeout: 7000 });
-  await button.click();
+  await button.press('Enter');
 }
 async function openIndex(page) {
   await page.locator('#sceneIndex').evaluate(el => { el.open = true; });
