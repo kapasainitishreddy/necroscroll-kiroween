@@ -14,7 +14,7 @@ test('the waiting-name action is optional, explicit and filtered from normal cho
 
 test('the cache token is bumped for the new scene', () => {
   assert.match(sw, /const CACHE="necroscroll-[0-9a-f]+"/);
-  assert.ok(!sw.includes('necroscroll-a7a5ef4f07ff'));
+  assert.ok(!sw.includes('necroscroll-67c2001c368c'));
 });
 
 test('a keyboard/mobile Chromium scenario is shipped', () => {

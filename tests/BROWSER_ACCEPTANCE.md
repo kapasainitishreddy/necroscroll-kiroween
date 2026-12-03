@@ -117,3 +117,18 @@ WAITING_NAME_BROWSER_OK keyboard earned-path optional-scene coda replay journal
 ```
 
 It earns the witness note, reaches the reckoning, opens the optional scene once, speaks the name, verifies the ending coda and terminal journal, and reloads to confirm the replayed outcome. Not executed in this sandbox.
+## Letters from Orris
+
+`necroscroll-letters.browser.cjs` completes a terminal journey through the witness-note and waiting-name routes, then reads and downloads its letter:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-letters.browser.cjs
+```
+
+Expected final line:
+
+```text
+LETTERS_BROWSER_OK one-run letter spoken-choice download reload
+```
+
+It asserts the first terminal run is enough to read a letter, the spoken-name letter is specific, the download is named `orris-letter-1.txt`, and the same verified letter is available after reload. Not executed in this sandbox.

@@ -3,6 +3,7 @@ import {scenes,initial,choose,available,validateSaved,endingFor,rewind,sceneText
 import {load,save,escapeHtml,download,toast} from '../shared/common.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
 import {createBackup,parseBackup,restoreBackup,backupSize,MAX_BACKUP_BYTES,BACKUP_KEYS} from './backup.js';
+import {letterForRun} from './letters.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
 installAudioToggle();
 const key='kiroween.necroscroll.chapter1.v1';let state=validateSaved(load(key,initial()));
@@ -216,13 +217,42 @@ function renderSceneIndex(){
   return li;
  }));
 }
+function renderLetters(){
+ const host=document.getElementById('lettersList');if(!host)return;
+ const count=document.getElementById('letterCount');if(count)count.textContent=journal.runs.length+' letter'+(journal.runs.length===1?'':'s');
+ const empty=document.getElementById('lettersEmpty');if(empty){empty.hidden=journal.runs.length>0;empty.textContent=journal.runs.length?'Choose a completed run to read its letter.':'Finish a terminal journey to receive a letter.';}
+ host.replaceChildren(...journal.runs.map((run,index)=>{
+  const item=document.createElement('div');item.className='letter-item';
+  const button=document.createElement('button');button.type='button';button.className='btn ghost letter-read';button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','letter-card-'+index);button.textContent='Read letter · '+run.ending;
+  const card=document.createElement('div');card.className='letter-card';card.id='letter-card-'+index;card.hidden=true;
+  button.addEventListener('click',()=>{
+   const open=button.getAttribute('aria-expanded')==='true';
+   if(open){button.setAttribute('aria-expanded','false');card.hidden=true;return;}
+   if(!card.dataset.loaded){
+    const letter=letterForRun(run);
+    if(!letter){card.textContent='This run could not be verified.';}
+    else{
+     card.replaceChildren();
+     const sender=document.createElement('strong');sender.className='letter-sender';sender.textContent=letter.sender;
+     const text=document.createElement('p');text.textContent=letter.text;
+     const dl=document.createElement('button');dl.type='button';dl.className='btn ghost letter-download';dl.textContent='Download letter';
+     dl.addEventListener('click',()=>download(`orris-letter-${index+1}.txt`,`${letter.sender}\n\n${letter.text}\n\n— ${letter.ending}\n`,'text/plain'));
+     card.append(sender,text,dl);
+    }
+    card.dataset.loaded='true';
+   }
+   button.setAttribute('aria-expanded','true');card.hidden=false;
+  });
+  item.append(button,card);return item;
+ }));
+}
 function render(scroll=false){story.innerHTML=state.visited.map(sceneHtml).join('');document.body.dataset.haunt=kitchenStatus(state);document.body.dataset.light=state.energy<=1?'low':'ok';document.getElementById('energy').textContent=`✦ Soul-light ${state.energy}`;document.getElementById('memories').textContent=`◇ Memories ${state.memories}`;{const k=kitchenStatus(state),el=document.getElementById('ledger');el.className='ledger '+k;el.textContent=k==='kept'?`${KITCHEN}: still yours.`:k==='given'?`${KITCHEN}: given to the guardian.`:`${KITCHEN}: reclaimed.`;const ledgerBody=document.getElementById('memoryLedgerBody');if(ledgerBody)ledgerBody.innerHTML=memoryLedger(state).map(item=>`<dl><dt>Memory</dt><dd>${escapeHtml(item.name)}</dd><dt>Status</dt><dd>${escapeHtml(item.label)}</dd><dt>Consequence</dt><dd>${escapeHtml(item.consequence)}</dd></dl><ol class="memory-history">${item.history.map(event=>`<li><strong>${escapeHtml(event.label)}</strong><span>${escapeHtml(event.scene)} · ${escapeHtml(event.detail)}</span></li>`).join('')}</ol>`).join('');}renderSceneIndex();renderBookmarks();document.getElementById('chapterProgress').textContent=state.completed?(scenes[state.current].continues?('Chapter '+(scenes[state.current].chapter===2?'2':'1')+' complete'):'Story complete'):`${scenes[state.current].chapter===2?'Ch. 2 · ':''}Scene ${state.visited.length}`;const recap=journeyRecap(state),recapList=document.getElementById('journeyRecapList');if(recapList)recapList.innerHTML=recap.length?recap.map(item=>`<li><strong>${item.step}. ${escapeHtml(item.scene)}</strong><span>${escapeHtml(item.choice)} → ${escapeHtml(item.destination)}</span></li>`).join(''):'<li>Your choices will appear here as the story unfolds.</li>';document.getElementById('journeyRecapCount').textContent=recap.length+' choice'+(recap.length===1?'':'s');const roads=unwrittenRoads(state);renderRoads(roads);document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';{const start=document.getElementById('startReading');if(start){const fresh=state.choices.length===0;start.textContent=fresh?'Start reading':'Resume reading';start.setAttribute('aria-label',fresh?'Start reading at the first scene':`Resume reading at ${scenes[state.current].title}`);}}
  const current=scenes[state.current];const ending=endingFor(state);const availableChoices=(current.choices||[]).filter(c=>available(state,c)&&!c.ghost&&!c.deduction&&!c.testimony&&!c.waitingName);const waiting=current.choices?.find(c=>c.waitingName);const showWaiting=waiting&&available(state,waiting);const tapMode=document.getElementById('tapCasting').checked;buttons.innerHTML=state.completed?`<div class="endcard"><span class="choice-eyebrow">ENDING UNLOCKED</span><h2>${escapeHtml(ending.title)}</h2><p>${escapeHtml(ending.detail)} Your path is saved in this browser. Replay to discover other possible endings, or export your decisions as a JSON file.</p>${current.continues?`<button class="btn" data-choice="continue" data-hold="false">Continue to Chapter ${scenes[state.current].chapter===2?'Three':'Two'} →</button> `:''}<button class="btn" id="playAgain">Begin a different life ↶</button>${roads.length?'<button class="btn ghost" id="exploreRoads" type="button">Explore the roads not taken</button>':''}</div>`:`<div class="choice-eyebrow">YOUR STORY · CHOOSE THE NEXT TURN</div><h2>What will Silas do?</h2><div class="choice-list">${availableChoices.map(c=>`<button type="button" class="choice" data-choice="${escapeHtml(c.id)}" data-hold="${!!c.hold}">${escapeHtml(tapMode&&c.hold?c.label.replace(/^Hold to /,'Tap to '):c.label)} ${c.hold&&!tapMode?'<span class="hold-tip">HOLD 0.7s</span>':''}<span class="progress"></span></button>`).join('')}</div>${showWaiting?'<button class="btn secondary" id="waitingName" type="button">Read the waiting name</button>':''}${state.current==='c3_underside'?'<button class="btn secondary" id="openDeduction" type="button">Open the deduction board</button>':''}<div class="choice-notice">${availableChoices.some(c=>c.hold)?(tapMode?'Tap to cast, or use Enter or Space when the choice is focused.':'Hold to cast, or use Enter or Space when the choice is focused. You can also enable tap-to-cast.'):'Every choice changes your journey; try replaying to find another ending.'}</div>`;
  if(state.completed){buttons.querySelector('#playAgain').addEventListener('click',reset);const cont=buttons.querySelector('[data-choice=continue]');if(cont)cont.addEventListener('click',()=>makeChoice('continue'));const explore=buttons.querySelector('#exploreRoads');if(explore)explore.addEventListener('click',()=>{const el=document.getElementById('unwrittenRoads');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}else{setupChoices();const waitingButton=buttons.querySelector('#waitingName');if(waitingButton)waitingButton.addEventListener('click',()=>makeChoice('waitingName'));const open=buttons.querySelector('#openDeduction');if(open)open.addEventListener('click',()=>{const el=document.getElementById('deductionBoard');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}if(!save(key,state))toast('Storage unavailable. Export your journey to keep it.');
  document.getElementById('rewind').disabled=state.choices.length===0;
  if(ending&&!shelf.includes(ending.title)){shelf.push(ending.title);save('necroscroll.endings.v1',shelf);}
  {const view=endingShelfView(shelf),host=document.getElementById('endingShelf');const head=document.createElement('span');head.className='shelf-count';head.textContent=view.found?('Endings found: '+view.found+' of '+view.total):'Your ending collection begins with your first completed journey.';const ul=document.createElement('ul');ul.className='shelf-slots';ul.setAttribute('aria-label','Ending shelf');for(const slot of view.slots){const li=document.createElement('li');li.className=slot.found?'found':'hidden';li.textContent=slot.found?slot.title:('▒▒▒▒▒▒ Chapter '+slot.chapter+' ending');ul.append(li);}host.replaceChildren(head,ul);}
- recordCurrentRun();renderJournal();renderDeduction();setupGhostInk();setupTestimonies();
+ recordCurrentRun();renderJournal();renderLetters();renderDeduction();setupGhostInk();setupTestimonies();
  preloadUpcoming();
  if(scroll){requestAnimationFrame(()=>{const target=story.lastElementChild;target?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});}
 }

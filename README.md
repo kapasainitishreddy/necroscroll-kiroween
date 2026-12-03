@@ -108,6 +108,9 @@ Test files in `tests/`:
 - `tests/necroscroll-waiting-name.test.mjs`
 - `tests/necroscroll-waiting-name-ui.test.mjs`
 - `tests/necroscroll-waiting-name.browser.cjs` (local Playwright acceptance)
+- `tests/necroscroll-letters.test.mjs`
+- `tests/necroscroll-letters-ui.test.mjs`
+- `tests/necroscroll-letters.browser.cjs` (local Playwright acceptance)
 
 ## Credits and licenses
 
