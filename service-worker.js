@@ -1,5 +1,5 @@
 /* NecroScroll: public assets only. Personal documents never enter this cache. */
-const CACHE="necroscroll-ddee087a2d24",PREFIX="necroscroll-";
+const CACHE="necroscroll-2813ffe5e63b",PREFIX="necroscroll-";
 const FILES=[
   "ATTRIBUTION.md",
   "MEDIA_REVIEW.json",

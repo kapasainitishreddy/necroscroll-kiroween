@@ -96,6 +96,8 @@ Test files in `tests/`:
 - `tests/necroscroll-two-testimonies.test.mjs`
 - `tests/necroscroll-two-testimonies-ui.test.mjs`
 - `tests/necroscroll-two-testimonies.browser.cjs` (local Playwright acceptance)
+- `tests/necroscroll-entry-ui.test.mjs`
+- `tests/necroscroll-entry.browser.cjs` (local Playwright acceptance)
 
 ## Credits and licenses
 

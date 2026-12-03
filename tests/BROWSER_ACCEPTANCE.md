@@ -57,3 +57,18 @@ TWO_TESTIMONIES_BROWSER_OK locked compare detour outcome reload replay mobile re
 ```
 
 It checks: the layer is absent before the margin return; both accounts open by Enter/Space; the textual change signal updates; the action is hidden until both are read; the detour returns with the note outcome and grants its clue; the journal stays at zero runs; reload and Verify Journey Replay preserve the outcome; and a 393×852 reduced-motion context has no overflow, 44px targets and no testimony animation. It also asserts unique IDs across repeated scene visits and opens the current region through its actual `aria-controls` while the older panel stays closed. This script was syntax-checked and its model/UI paths were smoke-tested in the sandbox, but it has **not** been executed in a real browser here.
+## First-use / resume entry
+
+`necroscroll-entry.browser.cjs` checks the hero action at 390×844 with reduced motion:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-entry.browser.cjs
+```
+
+Expected final line:
+
+```text
+ENTRY_BROWSER_OK first-screen start focus choice reload resume save-unchanged
+```
+
+It verifies the action is on the first phone screen, Start reading focuses the first scene, a real choice updates the save, reload changes the label to Resume reading, and the shortcut focuses the actual current scene without changing save bytes or adding a journal entry. Not executed in this sandbox.
