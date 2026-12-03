@@ -219,7 +219,14 @@ function setupChoices(){for(const btn of buttons.querySelectorAll('[data-choice]
   btn.addEventListener('click',e=>{if(triggered){triggered=false;return;}if(document.querySelector('#tapCasting').checked||e.detail===0){clear();makeChoice(id);}else toast('Press and hold the spell, or enable tap-to-cast.');});
  }
 }
-function reset(){const previous=structuredClone(state);undoable('New journey started',()=>{state=previous;render(true);});state=initial();testimonySeen.registrar=false;testimonySeen.bellkeeper=false;transition(()=>render());window.scrollTo({top:0,behavior:'auto'});}
+function reset(){
+ const hasChoices=state.choices.length>0;
+ if(hasChoices&&!confirm('Replace this journey with a fresh start? Your current journey will be replaced. Export a backup first if you want to keep it.'))return;
+ if(hasChoices&&!save(key,initial())){toast('Storage unavailable. Export a backup to keep this journey before restarting.');return;}
+ const previous=structuredClone(state);
+ undoable('New journey started',()=>{state=previous;render(true);});
+ state=initial();testimonySeen.registrar=false;testimonySeen.bellkeeper=false;transition(()=>render());window.scrollTo({top:0,behavior:'auto'});
+}
 document.getElementById('bookmarkHere').addEventListener('click',()=>{const before=validBookmarks(bookmarks,state).length;bookmarks=addBookmark(bookmarks,state);save('necroscroll.bookmarks.v1',bookmarks);renderBookmarks();toast(bookmarks.length>before?'Bookmarked.':'Already bookmarked, or the limit of 8 is reached.');});
 document.getElementById('startReading').addEventListener('click',goToLatestScene);
 document.getElementById('restart').addEventListener('click',reset);

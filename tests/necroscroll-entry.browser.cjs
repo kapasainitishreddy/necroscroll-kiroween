@@ -14,9 +14,16 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefi
 const headless = process.env.HEADLESS !== '0';
 const SAVE_KEY = 'kiroween.necroscroll.chapter1.v1';
 const JOURNAL_KEY = 'necroscroll.journal.v1';
+const BOOKMARK_KEY = 'necroscroll.bookmarks.v1';
 
 async function latestHeading(page) {
   return page.locator('#story article').last().locator('h2');
+}
+async function openReaderOptions(page) {
+  await page.locator('details.reader-opts').evaluate(el => { el.open = true; });
+}
+async function openSceneIndex(page) {
+  await page.locator('#sceneIndex').evaluate(el => { el.open = true; });
 }
 async function assertFocusedLatest(page, title) {
   await page.waitForFunction(() => {
@@ -71,7 +78,69 @@ async function assertFocusedLatest(page, title) {
     assert.equal(await page.evaluate(key => localStorage.getItem(key), SAVE_KEY), beforeResume, 'resume does not write the save');
     assert.equal(await page.evaluate(key => localStorage.getItem(key), JOURNAL_KEY), null, 'resume adds no journal entry');
 
-    console.log('ENTRY_BROWSER_OK first-screen start focus choice reload resume save-unchanged');
+    // Keep a bookmark so restart checks can prove bookmarks are untouched.
+    await openSceneIndex(page);
+    await page.locator('#bookmarkHere').click();
+    await page.locator('#bookmarkList li').first().waitFor({ state: 'visible' });
+    const bookmarkBytes = await page.evaluate(key => localStorage.getItem(key), BOOKMARK_KEY);
+    assert.ok(bookmarkBytes && bookmarkBytes !== '[]');
+
+    // Cancel: the displayed journey, save, bookmarks and journal stay exactly as they were.
+    await openReaderOptions(page);
+    const beforeCancel = await page.evaluate(key => localStorage.getItem(key), SAVE_KEY);
+    page.once('dialog', async dialog => {
+      assert.match(dialog.message(), /Export a backup/);
+      await dialog.dismiss();
+    });
+    await page.locator('#restart').click();
+    assert.equal((await latestHeading(page).textContent()).trim(), 'A Gate Made of Names');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), SAVE_KEY), beforeCancel, 'cancel keeps the journey bytes');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), BOOKMARK_KEY), bookmarkBytes, 'cancel keeps bookmarks');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), JOURNAL_KEY), null, 'cancel keeps the journal');
+    await page.reload();
+    assert.equal((await latestHeading(page).textContent()).trim(), 'A Gate Made of Names');
+    await openSceneIndex(page);
+    assert.match(await page.locator('#bookmarkList').textContent(), /A Gate Made of Names/);
+
+    // A failed fresh-journey write keeps the current reading and save intact.
+    await page.evaluate(key => {
+      window.__originalSetItem = Storage.prototype.setItem;
+      window.__failKey = key;
+      window.__failed = false;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === window.__failKey && !window.__failed) {
+          window.__failed = true;
+          const error = new Error('quota');
+          error.name = 'QuotaExceededError';
+          throw error;
+        }
+        return window.__originalSetItem.call(this, k, v);
+      };
+    }, SAVE_KEY);
+    const beforeFailure = await page.evaluate(key => localStorage.getItem(key), SAVE_KEY);
+    await openReaderOptions(page);
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#restart').click();
+    const failureToast = page.locator('.toast', { hasText: /Storage unavailable.*Export a backup/ });
+    await failureToast.waitFor({ state: 'visible' });
+    assert.equal((await latestHeading(page).textContent()).trim(), 'A Gate Made of Names');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), SAVE_KEY), beforeFailure, 'failed write keeps save bytes');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), BOOKMARK_KEY), bookmarkBytes, 'failed write keeps bookmarks');
+    await page.evaluate(() => { Storage.prototype.setItem = window.__originalSetItem; });
+    await page.reload();
+    assert.equal((await latestHeading(page).textContent()).trim(), 'A Gate Made of Names');
+
+    // Confirming replaces only the journey; bookmarks and journal are untouched.
+    await openReaderOptions(page);
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#restart').click();
+    await page.locator('#story article').last().locator('h2').filter({ hasText: 'The Last Bell' }).waitFor();
+    assert.equal((await page.locator('#startReading').textContent()).trim(), 'Start reading');
+    assert.notEqual(await page.evaluate(key => localStorage.getItem(key), SAVE_KEY), beforeFailure, 'confirmed restart wrote a fresh journey');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), BOOKMARK_KEY), bookmarkBytes, 'confirmed restart keeps bookmark bytes');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), JOURNAL_KEY), null, 'confirmed restart keeps the journal');
+
+    console.log('ENTRY_BROWSER_OK first-screen start focus choice reload resume save-unchanged restart-cancel restart-write-failure restart-confirmed');
   } finally {
     await browser.close();
   }

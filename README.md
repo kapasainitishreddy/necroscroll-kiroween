@@ -102,6 +102,7 @@ Test files in `tests/`:
 - `tests/necroscroll-backup.test.mjs`
 - `tests/necroscroll-backup-ui.test.mjs`
 - `tests/necroscroll-backup.browser.cjs` (local Playwright acceptance)
+- `tests/necroscroll-restart-ui.test.mjs`
 
 ## Credits and licenses
 

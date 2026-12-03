@@ -119,6 +119,7 @@ async function runOne(page) {
 }
 
 async function runTwoAndCompare(page) {
+  page.once('dialog', dialog => dialog.accept());
   await page.locator('#playAgain').click();
   await enableTap(page);
   for (const id of ['enter', 'descend', 'phase', 'pass', 'bind']) await choose(page, id);

@@ -68,10 +68,10 @@ BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-entry.browser.cjs
 Expected final line:
 
 ```text
-ENTRY_BROWSER_OK first-screen start focus choice reload resume save-unchanged
+ENTRY_BROWSER_OK first-screen start focus choice reload resume save-unchanged restart-cancel restart-write-failure restart-confirmed
 ```
 
-It verifies the action is on the first phone screen, Start reading focuses the first scene, a real choice updates the save, reload changes the label to Resume reading, and the shortcut focuses the actual current scene without changing save bytes or adding a journal entry. Not executed in this sandbox.
+It verifies the action is on the first phone screen, Start reading focuses the first scene, a real choice updates the save, reload changes the label to Resume reading, and the shortcut focuses the actual current scene without changing save bytes or adding a journal entry. It also bookmarks the journey, cancels Restart chapter without changing bytes, simulates a quota failure on the fresh-journey write while preserving the save across reload, and accepts a confirmed restart that replaces only the journey. Not executed in this sandbox.
 ## Reader backup transfer
 
 `necroscroll-backup.browser.cjs` downloads a real backup from one Chromium context and restores it in a fresh context:
