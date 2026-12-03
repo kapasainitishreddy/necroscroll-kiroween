@@ -28,7 +28,7 @@ test('rendering and the same-ending shortcut are read-only and use journal runs 
   for (const banned of ['save(', 'localStorage', 'choose(', 'state=', 'innerHTML', 'scenes[']) assert.ok(!code.includes(banned), banned);
   assert.match(code, /journal\.runs/);
   assert.match(code, /compareEarnedRoutes\(runA,runB\)/);
-  assert.match(code, /download\(`necroscroll-comparison-/);
+  assert.match(code, /download\(options\.file\|\|`necroscroll-comparison-/);
   assert.match(code, /'text\/plain'/);
   assert.match(code, /heading\.focus\(\{preventScroll:true\}\)/);
   assert.match(code, /reducedMotion\(\)\?'auto':'smooth'/);

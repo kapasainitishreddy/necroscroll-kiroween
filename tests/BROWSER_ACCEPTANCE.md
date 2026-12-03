@@ -185,3 +185,18 @@ ROUTE_COMPARE_BROWSER_OK one-run-hidden same-ending keyboard divergence reconver
 ```
 
 With one run, the comparison and shortcut are absent. With two, Enter on the same-ending shortcut focuses **How these two runs differ**, which must show the divergence at step 24, reconvergence at the second visit of How Orris Will Remember, the waiting-name difference, both closing sentences and both letters, with no other endings or unvisited scenes. The saved `.txt` is split with `/\r?\n/`. Storage bytes must not change; the Run A/Run B selectors, keepsake and letter controls keep working; reload rebuilds the comparison. Not executed in this sandbox.
+## Sample comparison preview
+
+`necroscroll-sample-comparison.browser.cjs` checks the opt-in spoiler preview at 390×844 with touch and reduced motion:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-sample-comparison.browser.cjs
+```
+
+Expected final line:
+
+```text
+SAMPLE_PREVIEW_BROWSER_OK collapsed no-spoilers-on-load consent focus letters storage-unchanged escape reload
+```
+
+On load and after opening the panel, no spoiler text is in the page. After **Show the spoilers**, the two real step-24 choices and both letters appear and focus is on the comparison heading. Every `localStorage` key and value, the journal count, the journal list and the story DOM must be unchanged. Escape and Close preview remove the spoilers and return focus to the toggle; reload shows nothing until asked again. Not executed in this sandbox.

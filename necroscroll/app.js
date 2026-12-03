@@ -7,6 +7,7 @@ import {letterForRun} from './letters.js';
 import {keepsakeForRun,keepsakeHtml} from './keepsake.js';
 import {routeTranscript} from './route-transcript.js';
 import {compareEarnedRoutes,comparisonText,describePlace} from './route-compare.js';
+import {sampleComparison} from './sample-comparison.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
 installAudioToggle();
 const key='kiroween.necroscroll.chapter1.v1';let state=validateSaved(load(key,initial()));
@@ -241,11 +242,11 @@ function renderSameEndingPair(){
  button.onclick=()=>{journalSelection.a=pair[0].id;journalSelection.b=pair[1].id;renderJournal();const heading=document.getElementById('routeComparisonTitle');if(heading){heading.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'start'});heading.focus({preventScroll:true});}};
 }
 /** Read-only explanation of where two earned runs part, where they meet again and what differs. DOM text only. */
-function renderRouteComparison(host,runA,runB){
+function renderRouteComparison(host,runA,runB,options={}){
  const model=compareEarnedRoutes(runA,runB);
- const labels={a:'Run '+(journal.runs.indexOf(runA)+1),b:'Run '+(journal.runs.indexOf(runB)+1)};
+ const labels=options.labels||{a:'Run '+(journal.runs.indexOf(runA)+1),b:'Run '+(journal.runs.indexOf(runB)+1)};
  const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
- const heading=el('h3','How these two runs differ','route-compare-title');heading.id='routeComparisonTitle';heading.tabIndex=-1;
+ const heading=el('h3','How these two runs differ','route-compare-title');heading.id=options.headingId||'routeComparisonTitle';heading.tabIndex=-1;
  if(!model){host.replaceChildren(heading,el('p','These runs could not both be verified, so no route comparison is shown.'));return;}
  const summary=el('p',model.sameEnding?`${labels.a} and ${labels.b} both reached ${model.a.ending}, by ${model.a.choices} and ${model.b.choices} choices.`:`${labels.a} reached ${model.a.ending}; ${labels.b} reached ${model.b.ending}.`,'route-summary');
  const opening=el('p',model.sharedSteps?`The first ${model.sharedSteps} ${model.sharedSteps===1?'choice is':'choices are'} identical. They part at step ${model.divergence.step}, at ${describePlace(model.divergence)}.`:`They part at the first choice, at ${describePlace(model.divergence)}.`);
@@ -269,7 +270,7 @@ function renderRouteComparison(host,runA,runB){
  for(const [label,side] of [[labels.a,model.a],[labels.b,model.b]]){const q=el('blockquote');q.append(el('strong',`${label} · ${side.letter.sender}`),el('p',side.letter.text));letters.append(q);}
  parts.push(letters);
  const dl=el('button','Download comparison (.txt)','btn ghost route-download');dl.type='button';
- dl.addEventListener('click',()=>download(`necroscroll-comparison-${labels.a.slice(4)}-${labels.b.slice(4)}.txt`,comparisonText(model,labels),'text/plain'));
+ dl.addEventListener('click',()=>download(options.file||`necroscroll-comparison-${labels.a.slice(4)}-${labels.b.slice(4)}.txt`,comparisonText(model,labels),'text/plain'));
  parts.push(dl);host.replaceChildren(...parts);
 }
 function renderSceneIndex(){
@@ -346,6 +347,25 @@ function renderPlayHelp(choices,showWaiting,tapMode){
  }
  text.textContent=message;if(jump)jump.textContent=state.completed?'Go to the ending actions':'Go to the current choice';
 }
+/* Opt-in spoiler preview: two sample runs replayed in memory. Nothing is rendered until the reader asks, and nothing is saved. */
+function openSamplePreview(){
+ const toggle=document.getElementById('samplePreviewToggle'),panel=document.getElementById('samplePreviewPanel');if(!toggle||!panel)return;
+ toggle.setAttribute('aria-expanded','true');panel.hidden=false;document.getElementById('samplePreviewTitle')?.focus({preventScroll:true});
+}
+function closeSamplePreview(){
+ const toggle=document.getElementById('samplePreviewToggle'),panel=document.getElementById('samplePreviewPanel');if(!toggle||!panel)return;
+ document.getElementById('sampleComparison')?.replaceChildren();
+ const show=document.getElementById('sampleShow');if(show)show.hidden=false;
+ panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus({preventScroll:true});
+}
+function showSampleSpoilers(){
+ const host=document.getElementById('sampleComparison');if(!host)return;
+ const sample=sampleComparison();
+ if(!sample){host.textContent='The sample could not be replayed, so nothing is shown.';return;}
+ renderRouteComparison(host,sample.runs[0],sample.runs[1],{labels:{a:'Sample A',b:'Sample B'},headingId:'sampleComparisonTitle',file:'necroscroll-sample-comparison.txt'});
+ const show=document.getElementById('sampleShow');if(show)show.hidden=true;
+ const heading=document.getElementById('sampleComparisonTitle');if(heading){heading.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'start'});heading.focus({preventScroll:true});}
+}
 function focusCurrentChoice(){
  const target=buttons.querySelector('button:not([hidden])');if(!target)return;
  target.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'center'});target.focus({preventScroll:true});
@@ -388,6 +408,10 @@ function reset(){
 document.getElementById('bookmarkHere').addEventListener('click',()=>{const before=validBookmarks(bookmarks,state).length;bookmarks=addBookmark(bookmarks,state);save('necroscroll.bookmarks.v1',bookmarks);renderBookmarks();toast(bookmarks.length>before?'Bookmarked.':'Already bookmarked, or the limit of 8 is reached.');});
 document.getElementById('startReading').addEventListener('click',goToLatestScene);
 document.getElementById('jumpToChoice').addEventListener('click',focusCurrentChoice);
+document.getElementById('samplePreviewToggle').addEventListener('click',()=>document.getElementById('samplePreviewToggle').getAttribute('aria-expanded')==='true'?closeSamplePreview():openSamplePreview());
+document.getElementById('sampleShow').addEventListener('click',showSampleSpoilers);
+document.getElementById('sampleClose').addEventListener('click',closeSamplePreview);
+document.getElementById('samplePreviewPanel').addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeSamplePreview();}});
 document.getElementById('routeTranscript').addEventListener('click',downloadRoute);
 document.getElementById('restart').addEventListener('click',reset);
 const hasSavedProgress=()=>{
