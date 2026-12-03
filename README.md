@@ -60,6 +60,7 @@ Node 20+. No login, AI API or payments required for the included story.
 - **Chapter Three memory bargain:** a held choice offers one of four named memories—the childhood kitchen, his mother's voice, the first bell's song, a friend's laugh. The kitchen is unavailable while already sacrificed and unreclaimed; offers disappear when no memories remain. The price scene echoes the specific memory offered; the sacrifice ledger and price card record it.
 - **Roads not taken:** a spoiler-safe branch explorer. For every choice already made, it lists the other options that were actually available at that moment, recomputed from the recorded prefix so clues, resources and spent memories are respected. Choose one to branch from that crossroads; the later path is replaced, and the change is undoable. Unvisited scenes and future endings stay hidden.
 - **Ghost Ink:** an earned clue reveals a second reading inside a visited scene. The reading is a native tap/keyboard control with a reduced-motion variant and opens a real replay-safe route, not a decorative message.
+- **Two Testimonies:** after returning from the original hidden passage, Ghost Ink gains an optional second layer. Two earned witnesses describe the same line; opening both with click, Enter or Space reveals what changes and unlocks one compact detour. Leave a witness note or return carrying silence, with replay-verified outcomes and no terminal journal entry.
 - **Deduction board:** pin only clues earned in the current journey, choose an interpretation and test it. Wrong evidence or meaning produces an in-world recoverable response; the verified pair opens the Registrar’s route. Pins and interpretation persist locally and are revalidated against the replayed journey.
 - **Ending journal:** terminal runs are stored locally with a versioned, replay-verified schema. Chapter endings that continue into a later chapter stay out of the journal. Compare two completed runs side by side using only scenes and clues they actually earned. Edited, impossible, intermediate, duplicate or oversized entries are dropped or bounded with a notice.
 - **Text size:** reader text size can be adjusted and persists locally.
@@ -92,6 +93,9 @@ Test files in `tests/`:
 - `tests/necroscroll-journal.test.mjs`
 - `tests/necroscroll-features-ui.test.mjs`
 - `tests/necroscroll-features.browser.cjs` (local Playwright acceptance; see `tests/BROWSER_ACCEPTANCE.md`)
+- `tests/necroscroll-two-testimonies.test.mjs`
+- `tests/necroscroll-two-testimonies-ui.test.mjs`
+- `tests/necroscroll-two-testimonies.browser.cjs` (local Playwright acceptance)
 
 ## Credits and licenses
 

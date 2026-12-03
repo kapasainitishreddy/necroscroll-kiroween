@@ -104,3 +104,18 @@ body.reading-mode[data-product="necroscroll"]::after{display:none}
 .journal-clues{font-size:11px;color:#aebfb0;line-height:1.6;margin:4px 0 0}
 @media(max-width:520px){.deduction-board,.ending-journal{margin-left:12px;margin-right:12px}.evidence-item{flex-direction:column}.evidence-pin{width:100%}.journal-compare{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.deduction-board,.ending-journal,.evidence-pin,.journal-scene-link{scroll-behavior:auto;transition:none}}
+
+/* Two Testimonies: optional second Ghost Ink layer with native, keyboard-readable controls. */
+.testimony{margin-top:14px;border-top:1px solid #ffffff18;padding-top:12px}
+.testimony-title{font:600 13px var(--heading-font);color:#e6ddf2;margin:0 0 8px}
+.testimony-toggle{min-height:44px;width:100%;text-align:left;margin-top:8px;padding:10px 12px;border:1px solid #8a7aa8;border-radius:10px;background:#171221;color:#e6ddf2;font:500 12px var(--ui-font);cursor:pointer}
+.testimony-toggle[aria-expanded="true"]{border-color:#d9c8f2;background:#211a2e}
+.testimony-view{margin-top:8px;padding:10px 12px;border-left:2px solid #b7a6d9;background:#14101f80;color:#e6ddf2;font-size:13px;line-height:1.8}
+.testimony-view p{margin:0}
+.testimony-signal{font-size:12px;color:#c9b6e8;line-height:1.6;margin:10px 0 0}
+.testimony-note{font-size:12px;color:#b9a8cf;line-height:1.6}
+.testimony-outcome{font-size:13px;color:#d9c8f2;line-height:1.7}
+.testimony-action{margin-top:10px}
+@media(prefers-reduced-motion:no-preference){.testimony-view{animation:ghost-ink-reveal .25s ease}}
+@media(prefers-reduced-motion:reduce){.testimony-view{animation:none;transform:none}}
+@media(max-width:520px){.testimony-toggle{width:100%}}

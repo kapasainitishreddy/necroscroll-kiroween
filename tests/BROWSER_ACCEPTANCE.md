@@ -42,3 +42,18 @@ The script exits non-zero on failure and prints `BROWSER_ACCEPTANCE_FAIL`. It do
 ## Status in this sandbox
 
 The script was syntax-checked but **not executed here**: the Kiro remote browser cannot reach this sandbox and no local Playwright/Chromium is installed. An earlier local Chromium run against `3f4daa3` reached Ghost Ink, the real alternate route and wrong-then-right deduction, then failed the old journal count because chapter continuations were archived as full runs. This revision fixes that product bug and extends the second run to a terminal ending. Local Chromium then passed the full script, including mobile/reduced motion, after the second-run unique-scene assertion was corrected to **The Hand Between the Lines**; the journal 0/1/2 behavior was verified.
+## Two Testimonies acceptance
+
+`necroscroll-two-testimonies.browser.cjs` uses the same local Playwright setup and `BASE_URL`:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-two-testimonies.browser.cjs
+```
+
+Expected final line:
+
+```text
+TWO_TESTIMONIES_BROWSER_OK locked compare detour outcome reload replay mobile reduced-motion
+```
+
+It checks: the layer is absent before the margin return; both accounts open by Enter/Space; the textual change signal updates; the action is hidden until both are read; the detour returns with the note outcome and grants its clue; the journal stays at zero runs; reload and Verify Journey Replay preserve the outcome; and a 393×852 reduced-motion context has no overflow, 44px targets and no testimony animation. This script was syntax-checked and its model/UI paths were smoke-tested in the sandbox, but it has **not** been executed in a real browser here.

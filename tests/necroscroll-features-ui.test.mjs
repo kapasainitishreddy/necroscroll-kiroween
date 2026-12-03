@@ -24,7 +24,7 @@ test('Ghost Ink is rendered inside visited scenes with a tap/keyboard button and
 });
 
 test('normal choice buttons never expose ghost or deduction routes', () => {
-  assert.match(app, /available\(state,c\)&&!c\.ghost&&!c\.deduction/);
+  assert.match(app, /available\(state,c\)&&!c\.ghost&&!c\.deduction&&!c\.testimony/);
 });
 
 test('the deduction board has versioned persistence, earned-clue pins and an in-world response', () => {
