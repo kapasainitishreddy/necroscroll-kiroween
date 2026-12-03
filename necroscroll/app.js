@@ -1,7 +1,10 @@
 import {undoable,transition} from '../shared/product-ui/interactions.js';
-import {scenes,initial,choose,available,validateSaved,endingFor,rewind,sceneText,replayChoices,memoryEcho,kitchenStatus,KITCHEN,memoryLedger,journeyRecap,memoryCardFor,chapterIndex,addBookmark,removeBookmark,bookmarkView,returnToBookmark,validBookmarks,endingShelfView,unwrittenRoads,takeRoad,earnedClues,ghostInkFor,INTERPRETATIONS,deductionFor,deductionResponse,runRecord,journalView,compareRuns,JOURNAL_VERSION,CLUES} from './story.js';
+import {scenes,initial,choose,available,validateSaved,endingFor,rewind,sceneText,replayChoices,memoryEcho,kitchenStatus,KITCHEN,memoryLedger,journeyRecap,memoryCardFor,chapterIndex,addBookmark,removeBookmark,bookmarkView,returnToBookmark,validBookmarks,endingShelfView,unwrittenRoads,takeRoad,earnedClues,ghostInkFor,testimonyFor,INTERPRETATIONS,deductionFor,deductionResponse,runRecord,journalView,compareRuns,JOURNAL_VERSION,CLUES} from './story.js';
 import {load,save,escapeHtml,download,toast} from '../shared/common.js';
 import {registerCues,playCue,installAudioToggle} from '../shared/audio-cues.js';
+import {createBackup,parseBackup,restoreBackup,backupSize,MAX_BACKUP_BYTES,BACKUP_KEYS} from './backup.js';
+import {letterForRun} from './letters.js';
+import {keepsakeForRun,keepsakeHtml} from './keepsake.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
 installAudioToggle();
 const key='kiroween.necroscroll.chapter1.v1';let state=validateSaved(load(key,initial()));
@@ -9,6 +12,7 @@ const story=document.getElementById('story'),buttons=document.getElementById('cu
 let shelf=load('necroscroll.endings.v1',[]);if(!Array.isArray(shelf))shelf=[];shelf=shelf.filter(x=>typeof x==='string');
 const prefs=load('necroscroll.prefs.v1',{})||{};document.getElementById('tapCasting').checked=prefs.tap===true;document.getElementById('readingMode').checked=prefs.reading===true;document.body.classList.toggle('reading-mode',prefs.reading===true);let readerScale=Number.isFinite(Number(prefs.scale))?Math.max(0.9,Math.min(1.5,Number(prefs.scale))):1;document.body.style.setProperty('--reader-scale',String(readerScale));
 let bookmarks=load('necroscroll.bookmarks.v1',[]);if(!Array.isArray(bookmarks))bookmarks=[];
+const testimonySeen={registrar:false,bellkeeper:false};
 const DEDUCTION_KEY='necroscroll.deduction.v1',JOURNAL_KEY='necroscroll.journal.v1';
 const emptyDeduction=()=>({version:1,pins:[],interpretation:null});
 function normalizeDeduction(raw){
@@ -30,9 +34,10 @@ function readJournal(){
  const view=journalView(raw);
  return {view,notice:view.truncated?'Only the 50 most recent verified runs are kept.':view.recovered?'Some journal entries could not be verified and were removed.':''};
 }
-const journalLoad=readJournal();let journal=journalLoad.view,journalNotice=journalLoad.notice,journalSelection={a:null,b:null};
+const journalLoad=readJournal();let journal=journalLoad.view,journalNotice=journalLoad.notice,journalSelection={a:null,b:null},suppressJournalRecord=false;
 function saveJournal(){return save(JOURNAL_KEY,{version:JOURNAL_VERSION,runs:journal.runs});}
 function recordCurrentRun(){
+ if(suppressJournalRecord)return;
  const record=runRecord(state,Date.now());if(!record||journal.runs.some(run=>run.id===record.id))return;
  const next=journalView({version:JOURNAL_VERSION,runs:[...journal.runs,record]});journal=next;
  if(!saveJournal())journalNotice='Journal storage is unavailable; this run will not survive a reload.';
@@ -71,21 +76,54 @@ function takeAnotherRoad(step,id){
  const heading=story.querySelector('article:last-child h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 }
 function persistReaderPrefs(){prefs.tap=document.getElementById('tapCasting').checked;prefs.reading=document.getElementById('readingMode').checked;prefs.scale=readerScale;save('necroscroll.prefs.v1',prefs);document.body.style.setProperty('--reader-scale',String(readerScale));document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';}
-function sceneHtml(id,index){const sc=scenes[id],last=index===state.visited.length-1;return `<article id="scene-${index}" class="scene ${sc.ending?'outcome':''}"><img loading="${index===0?'eager':'lazy'}" class="scene-image" alt="Original illustrated scene: ${escapeHtml(sc.title)}" src="assets/chapter${sc.chapter===1?1:2}-${sc.image}.png"><div class="scene-content"><span class="scene-number">${escapeHtml(sc.eyebrow)} · ${index+1}</span><h2>${escapeHtml(sc.title)}</h2><p>${escapeHtml(sceneText(id,state))}</p>${memoryEcho(id,state)?`<p class="echo">${escapeHtml(memoryEcho(id,state))}</p>`:''}<blockquote>${escapeHtml(sc.quote)}</blockquote>${memoryCardHtml(id)}${ghostInkHtml(id)}</div></article>`;}
+function sceneHtml(id,index){const sc=scenes[id],last=index===state.visited.length-1;return `<article id="scene-${index}" class="scene ${sc.ending?'outcome':''}"><img loading="${index===0?'eager':'lazy'}" class="scene-image" alt="Original illustrated scene: ${escapeHtml(sc.title)}" src="assets/chapter${sc.chapter===1?1:2}-${sc.image}.png"><div class="scene-content"><span class="scene-number">${escapeHtml(sc.eyebrow)} · ${index+1}</span><h2>${escapeHtml(sc.title)}</h2><p>${escapeHtml(sceneText(id,state))}</p>${memoryEcho(id,state)?`<p class="echo">${escapeHtml(memoryEcho(id,state))}</p>`:''}<blockquote>${escapeHtml(sc.quote)}</blockquote>${memoryCardHtml(id)}${ghostInkHtml(id,index)}</div></article>`;}
 function priceText({cost,remaining}){return `Cost: ${cost} ${cost===1?'memory':'memories'} · ${remaining} ${remaining===1?'memory remains':'memories remain'}`;}
 function memoryCardHtml(id){const mc=memoryCardFor(id,state);if(!mc)return '';
  if(mc.role==='absence')return `<div class="memory-card absence" role="note"><span class="mc-icon" aria-hidden="true">◇</span><span>${escapeHtml(mc.name)}: given to the guardian. The story remembers the absence.</span></div>`;
  if(mc.price)return `<div class="memory-card ${mc.status} price-paid" role="note"><div class="mc-label">THE PRICE PAID</div><div class="mc-name">${escapeHtml(mc.name)}</div><div class="mc-status">${escapeHtml(priceText(mc.price))}</div></div>`;
  return `<div class="memory-card ${mc.status}" role="note"><div class="mc-label">${mc.role==='sacrifice'?'THE PRICE':'RETURNED'}</div><div class="mc-name">${escapeHtml(mc.name)}</div><div class="mc-status">${mc.status==='given'?'This memory is gone. Later scenes will echo what is missing; the story does not silently refund it.':'The memory has returned, and later scenes reflect the change.'}</div></div>`;}
-function ghostInkHtml(id){
+function ghostInkHtml(id,index){
  const ghost=ghostInkFor(id,state);if(!ghost)return '';
- const panelId='ghost-panel-'+id;
+ const panelId=`ghost-panel-${id}-${index}`;
  const action=ghost.used?'<p class="ghost-ink-note">This road is already part of your journey.</p>':ghost.available?`<button type="button" class="btn ghost ghost-route" data-ghost-scene="${id}" data-ghost-choice="${ghost.choice}">Follow the hidden line</button>`:'<p class="ghost-ink-note">The line fades for now.</p>';
- return `<div class="ghost-ink"><button type="button" class="ghost-ink-toggle" aria-expanded="false" aria-controls="${panelId}">Ghost ink · ${escapeHtml(ghost.title)}</button><div class="ghost-ink-panel" id="${panelId}" hidden><p>${escapeHtml(ghost.text)}</p>${action}</div></div>`;
+ return `<div class="ghost-ink"><button type="button" class="ghost-ink-toggle" aria-expanded="false" aria-controls="${panelId}">Ghost ink · ${escapeHtml(ghost.title)}</button><div class="ghost-ink-panel" id="${panelId}" hidden><p>${escapeHtml(ghost.text)}</p>${action}${testimonyHtml(id,index)}</div></div>`;
+}
+function testimonyHtml(id,index){
+ const view=testimonyFor(id,state);if(!view)return '';
+ const currentVisit=id===state.current&&index===state.visited.length-1;
+ if(!currentVisit)return view.used?`<div class="testimony"><p class="testimony-outcome">${view.outcome==='note'?'A witness note rests in the last space.':'The last space remains unanswered.'}</p></div>`:'';
+ const parts=[`<div class="testimony" data-testimony="${id}"><h3 class="testimony-title">Two Testimonies</h3>`];
+ if(view.used)parts.push(`<p class="testimony-outcome">${view.outcome==='note'?'A witness note rests in the last space.':'The last space remains unanswered.'}</p>`);
+ for(const key of ['registrar','bellkeeper']){
+  const item=view[key];if(!item)continue;
+  const seen=testimonySeen[key]===true,panelId=`testimony-${key}-${index}`;
+  parts.push(`<button type="button" class="testimony-toggle" data-testimony-view="${key}" aria-expanded="${seen}" aria-controls="${panelId}">${escapeHtml(item.label)}</button><div class="testimony-view" id="${panelId}" ${seen?'':'hidden'}><p>${escapeHtml(item.text)}</p></div>`);
+ }
+ if(!view.bellkeeper)parts.push('<p class="testimony-note">Another account is not yet earned.</p>');
+ const both=!!(view.registrar&&view.bellkeeper&&testimonySeen.registrar&&testimonySeen.bellkeeper);
+ const signal=both?'What changes: the name is the same; the ending is not.':testimonySeen.registrar?'The Registrar’s account ends in a debt.':testimonySeen.bellkeeper?'The bellkeeper’s account ends in an unanswered space.':'Two witnesses, one line. Open each account.';
+ parts.push(`<p class="testimony-signal" role="status" aria-live="polite">${signal}</p>`);
+ if(view.ready)parts.push(`<button type="button" class="btn secondary testimony-action" ${both?'':'hidden'}>Leave the line unanswered</button>`);
+ parts.push('</div>');
+ return parts.join('');
 }
 function setupGhostInk(){
  for(const btn of story.querySelectorAll('.ghost-ink-toggle')){btn.addEventListener('click',()=>{const panel=document.getElementById(btn.getAttribute('aria-controls'));if(!panel)return;const open=btn.getAttribute('aria-expanded')==='true';btn.setAttribute('aria-expanded',String(!open));panel.hidden=open;});}
  for(const btn of story.querySelectorAll('.ghost-route'))btn.addEventListener('click',()=>takeGhostRoute(btn.dataset.ghostScene,btn.dataset.ghostChoice));
+}
+function setupTestimonies(){
+ for(const btn of story.querySelectorAll('.testimony-toggle')){btn.addEventListener('click',()=>{
+  const key=btn.dataset.testimonyView;testimonySeen[key]=!testimonySeen[key];
+  const panel=document.getElementById(btn.getAttribute('aria-controls'));if(panel)panel.hidden=!testimonySeen[key];
+  btn.setAttribute('aria-expanded',String(testimonySeen[key]));
+  const container=btn.closest('.testimony');if(!container)return;
+  const view=testimonyFor(container.dataset.testimony,state);if(!view)return;
+  const both=!!(view.registrar&&view.bellkeeper&&testimonySeen.registrar&&testimonySeen.bellkeeper);
+  const signal=both?'What changes: the name is the same; the ending is not.':testimonySeen.registrar?'The Registrar’s account ends in a debt.':testimonySeen.bellkeeper?'The bellkeeper’s account ends in an unanswered space.':'Two witnesses, one line. Open each account.';
+  const signalEl=container.querySelector('.testimony-signal');if(signalEl)signalEl.textContent=signal;
+  const action=container.querySelector('.testimony-action');if(action)action.hidden=!both;
+ });}
+ for(const btn of story.querySelectorAll('.testimony-action'))btn.addEventListener('click',()=>makeChoice('testimony'));
 }
 function takeGhostRoute(sceneId,id){
  if(state.current===sceneId){makeChoice(id);return;}
@@ -128,6 +166,21 @@ function jumpToScene(id){
 }
 function comparisonLine(label,value){const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value||'None'));return p;}
 function fillRunSelect(el,runs,selected){el.replaceChildren(...runs.map((run,index)=>{const option=document.createElement('option');option.value=run.id;option.textContent=`${index+1}. ${run.ending} · ${run.steps} choices`;option.selected=run.id===selected;return option;}));}
+function renderKeepsake(host,model){
+ host.replaceChildren();
+ const title=document.createElement('h3');title.className='keepsake-title';title.textContent=model.title;
+ const ending=document.createElement('p');ending.className='keepsake-ending';ending.textContent=model.ending;
+ const meta=document.createElement('p');meta.className='keepsake-meta';meta.textContent=`${model.choiceCount} choices · ${model.sceneCount} scenes · one verified crossing`;
+ const sceneHeading=document.createElement('h4');sceneHeading.textContent='Scenes along the crossing';
+ const sceneList=document.createElement('ol');sceneList.className='keepsake-scenes';
+ for(const scene of model.scenes){const li=document.createElement('li');const strong=document.createElement('strong');strong.textContent=`${scene.number} · ${scene.title}`;li.append(strong);if(scene.excerpt){const p=document.createElement('p');p.textContent=scene.excerpt;li.append(p);}sceneList.append(li);}
+ const choiceHeading=document.createElement('h4');choiceHeading.textContent='The road taken';
+ const choiceList=document.createElement('ol');choiceList.className='keepsake-choices';
+ for(const step of model.steps){const li=document.createElement('li');const from=document.createElement('strong');from.textContent=`${step.step}. ${step.from}`;const choice=document.createElement('p');choice.textContent=step.choice;const to=document.createElement('span');to.textContent='→ '+step.to;li.append(from,choice,to);choiceList.append(li);}
+ host.append(title,ending,meta,sceneHeading,sceneList,choiceHeading,choiceList);
+ if(model.letter){const letterHeading=document.createElement('h4');letterHeading.textContent='Letter from Orris';const sender=document.createElement('p');sender.className='keepsake-sender';sender.textContent=model.letter.sender;const text=document.createElement('p');text.textContent=model.letter.text;host.append(letterHeading,sender,text);}
+ const downloadButton=document.createElement('button');downloadButton.type='button';downloadButton.className='btn secondary keepsake-download';downloadButton.textContent='Download keepsake (HTML)';downloadButton.addEventListener('click',()=>download('ferrymans-keepsake.html',keepsakeHtml(model),'text/html'));host.append(downloadButton);
+}
 function renderJournal(){
  const count=document.getElementById('journalCount');if(count)count.textContent=journal.runs.length+' run'+(journal.runs.length===1?'':'s');
  const notice=document.getElementById('journalNotice');if(notice){notice.textContent=journalNotice;notice.hidden=!journalNotice;}
@@ -141,7 +194,15 @@ function renderJournal(){
   const scenesWrap=document.createElement('div');scenesWrap.className='journal-scenes';scenesWrap.append(document.createTextNode('Visited scenes: '));
   for(const id of run.visited){const link=document.createElement('button');link.type='button';link.className='journal-scene-link';link.dataset.scene=id;link.textContent=sceneTitle(id);link.addEventListener('click',()=>jumpToScene(id));scenesWrap.append(link);}
   const clues=document.createElement('p');clues.className='journal-clues';clues.textContent=run.clues.length?'Earned clues: '+run.clues.map(clueTitle).join('; '):'No clues earned.';
-  li.append(title,meta,scenesWrap,clues);return li;
+  const keepsakeButton=document.createElement('button');keepsakeButton.type='button';keepsakeButton.className='btn ghost keepsake-open';keepsakeButton.setAttribute('aria-expanded','false');keepsakeButton.setAttribute('aria-controls','keepsake-'+index);keepsakeButton.textContent='Ferryman’s Keepsake';
+  const preview=document.createElement('div');preview.className='keepsake-preview';preview.id='keepsake-'+index;preview.hidden=true;
+  keepsakeButton.addEventListener('click',()=>{
+   const open=keepsakeButton.getAttribute('aria-expanded')==='true';
+   if(open){keepsakeButton.setAttribute('aria-expanded','false');preview.hidden=true;return;}
+   if(!preview.dataset.loaded){const model=keepsakeForRun(run);if(model)renderKeepsake(preview,model);else preview.textContent='This run could not be verified.';preview.dataset.loaded='true';}
+   keepsakeButton.setAttribute('aria-expanded','true');preview.hidden=false;
+  });
+  li.append(title,meta,scenesWrap,clues,keepsakeButton,preview);return li;
  }));
  const comparison=document.getElementById('journalComparison');if(!comparison)return;
  if(journal.runs.length<2){comparison.replaceChildren();return;}
@@ -162,18 +223,66 @@ function renderJournal(){
   comparisonLine('Clues only in B',result.cluesOnlyB.map(clueTitle).join('; '))
  );
 }
-function render(scroll=false){story.innerHTML=state.visited.map(sceneHtml).join('');document.body.dataset.haunt=kitchenStatus(state);document.body.dataset.light=state.energy<=1?'low':'ok';document.getElementById('energy').textContent=`✦ Soul-light ${state.energy}`;document.getElementById('memories').textContent=`◇ Memories ${state.memories}`;{const k=kitchenStatus(state),el=document.getElementById('ledger');el.className='ledger '+k;el.textContent=k==='kept'?`${KITCHEN}: still yours.`:k==='given'?`${KITCHEN}: given to the guardian.`:`${KITCHEN}: reclaimed.`;const ledgerBody=document.getElementById('memoryLedgerBody');if(ledgerBody)ledgerBody.innerHTML=memoryLedger(state).map(item=>`<dl><dt>Memory</dt><dd>${escapeHtml(item.name)}</dd><dt>Status</dt><dd>${escapeHtml(item.label)}</dd><dt>Consequence</dt><dd>${escapeHtml(item.consequence)}</dd></dl><ol class="memory-history">${item.history.map(event=>`<li><strong>${escapeHtml(event.label)}</strong><span>${escapeHtml(event.scene)} · ${escapeHtml(event.detail)}</span></li>`).join('')}</ol>`).join('');}{const ol=document.getElementById('sceneIndexBody');if(ol)ol.innerHTML=chapterIndex(state).map(e=>e.faded?`<li class="faded"><span class="faded-title" aria-hidden="true">${escapeHtml(e.number)} ▒▒▒▒▒▒▒▒</span><span class="sr-only">${escapeHtml(e.number)} Title forgotten</span> <small>faded: ${e.memory==='kitchen'?'the kitchen smell is gone':'her voice is gone'}</small></li>`:`<li>${escapeHtml(e.number)} ${escapeHtml(e.title)}</li>`).join('');}renderBookmarks();document.getElementById('chapterProgress').textContent=state.completed?(scenes[state.current].continues?('Chapter '+(scenes[state.current].chapter===2?'2':'1')+' complete'):'Story complete'):`${scenes[state.current].chapter===2?'Ch. 2 · ':''}Scene ${state.visited.length}`;const recap=journeyRecap(state),recapList=document.getElementById('journeyRecapList');if(recapList)recapList.innerHTML=recap.length?recap.map(item=>`<li><strong>${item.step}. ${escapeHtml(item.scene)}</strong><span>${escapeHtml(item.choice)} → ${escapeHtml(item.destination)}</span></li>`).join(''):'<li>Your choices will appear here as the story unfolds.</li>';document.getElementById('journeyRecapCount').textContent=recap.length+' choice'+(recap.length===1?'':'s');const roads=unwrittenRoads(state);renderRoads(roads);document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';
- const current=scenes[state.current];const ending=endingFor(state);const availableChoices=(current.choices||[]).filter(c=>available(state,c)&&!c.ghost&&!c.deduction);const tapMode=document.getElementById('tapCasting').checked;buttons.innerHTML=state.completed?`<div class="endcard"><span class="choice-eyebrow">ENDING UNLOCKED</span><h2>${escapeHtml(ending.title)}</h2><p>${escapeHtml(ending.detail)} Your path is saved in this browser. Replay to discover other possible endings, or export your decisions as a JSON file.</p>${current.continues?`<button class="btn" data-choice="continue" data-hold="false">Continue to Chapter ${scenes[state.current].chapter===2?'Three':'Two'} →</button> `:''}<button class="btn" id="playAgain">Begin a different life ↶</button>${roads.length?'<button class="btn ghost" id="exploreRoads" type="button">Explore the roads not taken</button>':''}</div>`:`<div class="choice-eyebrow">YOUR STORY · CHOOSE THE NEXT TURN</div><h2>What will Silas do?</h2><div class="choice-list">${availableChoices.map(c=>`<button type="button" class="choice" data-choice="${escapeHtml(c.id)}" data-hold="${!!c.hold}">${escapeHtml(tapMode&&c.hold?c.label.replace(/^Hold to /,'Tap to '):c.label)} ${c.hold&&!tapMode?'<span class="hold-tip">HOLD 0.7s</span>':''}<span class="progress"></span></button>`).join('')}</div>${state.current==='c3_underside'?'<button class="btn secondary" id="openDeduction" type="button">Open the deduction board</button>':''}<div class="choice-notice">${availableChoices.some(c=>c.hold)?(tapMode?'Tap to cast, or use Enter or Space when the choice is focused.':'Hold to cast, or use Enter or Space when the choice is focused. You can also enable tap-to-cast.'):'Every choice changes your journey; try replaying to find another ending.'}</div>`;
- if(state.completed){buttons.querySelector('#playAgain').addEventListener('click',reset);const cont=buttons.querySelector('[data-choice=continue]');if(cont)cont.addEventListener('click',()=>makeChoice('continue'));const explore=buttons.querySelector('#exploreRoads');if(explore)explore.addEventListener('click',()=>{const el=document.getElementById('unwrittenRoads');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}else{setupChoices();const open=buttons.querySelector('#openDeduction');if(open)open.addEventListener('click',()=>{const el=document.getElementById('deductionBoard');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}if(!save(key,state))toast('Storage unavailable. Export your journey to keep it.');
+function renderSceneIndex(){
+ const ol=document.getElementById('sceneIndexBody');if(!ol)return;
+ ol.replaceChildren(...chapterIndex(state).map(e=>{
+  const li=document.createElement('li');
+  if(e.faded){
+   li.className='faded';
+   const hidden=document.createElement('span');hidden.className='faded-title';hidden.setAttribute('aria-hidden','true');hidden.textContent=e.number+' ▒▒▒▒▒▒▒▒';
+   const sr=document.createElement('span');sr.className='sr-only';sr.textContent=e.number+' Title forgotten';
+   const small=document.createElement('small');small.textContent='faded: '+(e.memory==='kitchen'?'the kitchen smell is gone':'her voice is gone');
+   li.append(hidden,sr,document.createTextNode(' '),small);
+  }else{
+   const button=document.createElement('button');button.type='button';button.className='index-jump';button.dataset.scene=e.id;button.textContent=e.number+' '+e.title;
+   button.addEventListener('click',()=>jumpToScene(e.id));
+   li.append(button);
+  }
+  return li;
+ }));
+}
+function renderLetters(){
+ const host=document.getElementById('lettersList');if(!host)return;
+ const count=document.getElementById('letterCount');if(count)count.textContent=journal.runs.length+' letter'+(journal.runs.length===1?'':'s');
+ const empty=document.getElementById('lettersEmpty');if(empty){empty.hidden=journal.runs.length>0;empty.textContent=journal.runs.length?'Choose a completed run to read its letter.':'Finish a terminal journey to receive a letter.';}
+ host.replaceChildren(...journal.runs.map((run,index)=>{
+  const item=document.createElement('div');item.className='letter-item';
+  const button=document.createElement('button');button.type='button';button.className='btn ghost letter-read';button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls','letter-card-'+index);button.textContent='Read letter · '+run.ending;
+  const card=document.createElement('div');card.className='letter-card';card.id='letter-card-'+index;card.hidden=true;
+  button.addEventListener('click',()=>{
+   const open=button.getAttribute('aria-expanded')==='true';
+   if(open){button.setAttribute('aria-expanded','false');card.hidden=true;return;}
+   if(!card.dataset.loaded){
+    const letter=letterForRun(run);
+    if(!letter){card.textContent='This run could not be verified.';}
+    else{
+     card.replaceChildren();
+     const sender=document.createElement('strong');sender.className='letter-sender';sender.textContent=letter.sender;
+     const text=document.createElement('p');text.textContent=letter.text;
+     const dl=document.createElement('button');dl.type='button';dl.className='btn ghost letter-download';dl.textContent='Download letter';
+     dl.addEventListener('click',()=>download(`orris-letter-${index+1}.txt`,`${letter.sender}\n\n${letter.text}\n\n— ${letter.ending}\n`,'text/plain'));
+     card.append(sender,text,dl);
+    }
+    card.dataset.loaded='true';
+   }
+   button.setAttribute('aria-expanded','true');card.hidden=false;
+  });
+  item.append(button,card);return item;
+ }));
+}
+function render(scroll=false){story.innerHTML=state.visited.map(sceneHtml).join('');document.body.dataset.haunt=kitchenStatus(state);document.body.dataset.light=state.energy<=1?'low':'ok';document.getElementById('energy').textContent=`✦ Soul-light ${state.energy}`;document.getElementById('memories').textContent=`◇ Memories ${state.memories}`;{const k=kitchenStatus(state),el=document.getElementById('ledger');el.className='ledger '+k;el.textContent=k==='kept'?`${KITCHEN}: still yours.`:k==='given'?`${KITCHEN}: given to the guardian.`:`${KITCHEN}: reclaimed.`;const ledgerBody=document.getElementById('memoryLedgerBody');if(ledgerBody)ledgerBody.innerHTML=memoryLedger(state).map(item=>`<dl><dt>Memory</dt><dd>${escapeHtml(item.name)}</dd><dt>Status</dt><dd>${escapeHtml(item.label)}</dd><dt>Consequence</dt><dd>${escapeHtml(item.consequence)}</dd></dl><ol class="memory-history">${item.history.map(event=>`<li><strong>${escapeHtml(event.label)}</strong><span>${escapeHtml(event.scene)} · ${escapeHtml(event.detail)}</span></li>`).join('')}</ol>`).join('');}renderSceneIndex();renderBookmarks();document.getElementById('chapterProgress').textContent=state.completed?(scenes[state.current].continues?('Chapter '+(scenes[state.current].chapter===2?'2':'1')+' complete'):'Story complete'):`${scenes[state.current].chapter===2?'Ch. 2 · ':''}Scene ${state.visited.length}`;const recap=journeyRecap(state),recapList=document.getElementById('journeyRecapList');if(recapList)recapList.innerHTML=recap.length?recap.map(item=>`<li><strong>${item.step}. ${escapeHtml(item.scene)}</strong><span>${escapeHtml(item.choice)} → ${escapeHtml(item.destination)}</span></li>`).join(''):'<li>Your choices will appear here as the story unfolds.</li>';document.getElementById('journeyRecapCount').textContent=recap.length+' choice'+(recap.length===1?'':'s');const roads=unwrittenRoads(state);renderRoads(roads);document.getElementById('fontSizeValue').textContent=Math.round(readerScale*100)+'%';{const start=document.getElementById('startReading');if(start){const fresh=state.choices.length===0;start.textContent=fresh?'Start reading':'Resume reading';start.setAttribute('aria-label',fresh?'Start reading at the first scene':`Resume reading at ${scenes[state.current].title}`);}}
+ const current=scenes[state.current];const ending=endingFor(state);const availableChoices=(current.choices||[]).filter(c=>available(state,c)&&!c.ghost&&!c.deduction&&!c.testimony&&!c.waitingName);const waiting=current.choices?.find(c=>c.waitingName);const showWaiting=waiting&&available(state,waiting);const tapMode=document.getElementById('tapCasting').checked;buttons.innerHTML=state.completed?`<div class="endcard"><span class="choice-eyebrow">ENDING UNLOCKED</span><h2>${escapeHtml(ending.title)}</h2><p>${escapeHtml(ending.detail)} Your path is saved in this browser. Replay to discover other possible endings, or export your decisions as a JSON file.</p>${current.continues?`<button class="btn" data-choice="continue" data-hold="false">Continue to Chapter ${scenes[state.current].chapter===2?'Three':'Two'} →</button> `:''}<button class="btn" id="playAgain">Begin a different life ↶</button>${roads.length?'<button class="btn ghost" id="exploreRoads" type="button">Explore the roads not taken</button>':''}</div>`:`<div class="choice-eyebrow">YOUR STORY · CHOOSE THE NEXT TURN</div><h2>What will Silas do?</h2><div class="choice-list">${availableChoices.map(c=>`<button type="button" class="choice" data-choice="${escapeHtml(c.id)}" data-hold="${!!c.hold}">${escapeHtml(tapMode&&c.hold?c.label.replace(/^Hold to /,'Tap to '):c.label)} ${c.hold&&!tapMode?'<span class="hold-tip">HOLD 0.7s</span>':''}<span class="progress"></span></button>`).join('')}</div>${showWaiting?'<button class="btn secondary" id="waitingName" type="button">Read the waiting name</button>':''}${state.current==='c3_underside'?'<button class="btn secondary" id="openDeduction" type="button">Open the deduction board</button>':''}<div class="choice-notice">${availableChoices.some(c=>c.hold)?(tapMode?'Tap to cast, or use Enter or Space when the choice is focused.':'Hold to cast, or use Enter or Space when the choice is focused. You can also enable tap-to-cast.'):'Every choice changes your journey; try replaying to find another ending.'}</div>`;
+ if(state.completed){buttons.querySelector('#playAgain').addEventListener('click',reset);const cont=buttons.querySelector('[data-choice=continue]');if(cont)cont.addEventListener('click',()=>makeChoice('continue'));const explore=buttons.querySelector('#exploreRoads');if(explore)explore.addEventListener('click',()=>{const el=document.getElementById('unwrittenRoads');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}else{setupChoices();const waitingButton=buttons.querySelector('#waitingName');if(waitingButton)waitingButton.addEventListener('click',()=>makeChoice('waitingName'));const open=buttons.querySelector('#openDeduction');if(open)open.addEventListener('click',()=>{const el=document.getElementById('deductionBoard');if(!el)return;el.open=true;el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});el.querySelector('summary')?.focus({preventScroll:true});});}if(!save(key,state))toast('Storage unavailable. Export your journey to keep it.');
  document.getElementById('rewind').disabled=state.choices.length===0;
  if(ending&&!shelf.includes(ending.title)){shelf.push(ending.title);save('necroscroll.endings.v1',shelf);}
  {const view=endingShelfView(shelf),host=document.getElementById('endingShelf');const head=document.createElement('span');head.className='shelf-count';head.textContent=view.found?('Endings found: '+view.found+' of '+view.total):'Your ending collection begins with your first completed journey.';const ul=document.createElement('ul');ul.className='shelf-slots';ul.setAttribute('aria-label','Ending shelf');for(const slot of view.slots){const li=document.createElement('li');li.className=slot.found?'found':'hidden';li.textContent=slot.found?slot.title:('▒▒▒▒▒▒ Chapter '+slot.chapter+' ending');ul.append(li);}host.replaceChildren(head,ul);}
- recordCurrentRun();renderJournal();renderDeduction();setupGhostInk();
+ recordCurrentRun();renderJournal();renderLetters();renderDeduction();setupGhostInk();setupTestimonies();
  preloadUpcoming();
  if(scroll){requestAnimationFrame(()=>{const target=story.lastElementChild;target?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});});}
 }
 function preloadUpcoming(){const current=scenes[state.current];for(const c of (current.choices||[])){const sc=scenes[c.next];if(sc&&sc.image!==undefined){const img=new Image();img.src=`assets/chapter${sc.chapter===1?1:2}-${sc.image}.png`;}}}
 function makeChoice(id){const next=choose(state,id);if(next===state)return toast('This path is not available.');state=next;playCue(id==='continue'?'chapterOpen':'pageTurn');render(true);const heading=story.querySelector('article:last-child h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
+function goToLatestScene(){const target=story.lastElementChild;if(!target)return;target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});const heading=target.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
 function setupChoices(){for(const btn of buttons.querySelectorAll('[data-choice]')){
   const id=btn.dataset.choice,hold=btn.dataset.hold==='true';if(!hold){btn.addEventListener('click',()=>makeChoice(id));continue;}
   let timer=null,triggered=false;const clear=()=>{if(timer!==null)clearTimeout(timer);timer=null;btn.classList.remove('holding');};
@@ -182,10 +291,30 @@ function setupChoices(){for(const btn of buttons.querySelectorAll('[data-choice]
   btn.addEventListener('click',e=>{if(triggered){triggered=false;return;}if(document.querySelector('#tapCasting').checked||e.detail===0){clear();makeChoice(id);}else toast('Press and hold the spell, or enable tap-to-cast.');});
  }
 }
-function reset(){const previous=structuredClone(state);undoable('New journey started',()=>{state=previous;render(true);});state=initial();transition(()=>render());window.scrollTo({top:0,behavior:'auto'});}
+function reset(){
+ const hasChoices=state.choices.length>0;
+ if(hasChoices&&!confirm('Replace this journey with a fresh start? Your current journey will be replaced. Export a backup first if you want to keep it.'))return;
+ if(hasChoices&&!save(key,initial())){toast('Storage unavailable. Export a backup to keep this journey before restarting.');return;}
+ const previous=structuredClone(state);
+ undoable('New journey started',()=>{state=previous;render(true);});
+ state=initial();testimonySeen.registrar=false;testimonySeen.bellkeeper=false;transition(()=>render());window.scrollTo({top:0,behavior:'auto'});
+}
 document.getElementById('bookmarkHere').addEventListener('click',()=>{const before=validBookmarks(bookmarks,state).length;bookmarks=addBookmark(bookmarks,state);save('necroscroll.bookmarks.v1',bookmarks);renderBookmarks();toast(bookmarks.length>before?'Bookmarked.':'Already bookmarked, or the limit of 8 is reached.');});
+document.getElementById('startReading').addEventListener('click',goToLatestScene);
 document.getElementById('restart').addEventListener('click',reset);
-document.getElementById('export').addEventListener('click',()=>download('necroscroll-the-last-bell-journey.json',{...state,ending:endingFor(state)||null}));
+const hasSavedProgress=()=>{
+ if(state.choices.length>0||bookmarks.length>0||journal.runs.length>0)return true;
+ try{
+  const savedJourney=JSON.parse(localStorage.getItem(BACKUP_KEYS.journey)||'null');
+  if(Array.isArray(savedJourney?.choices)&&savedJourney.choices.length>0)return true;
+  const savedBookmarks=JSON.parse(localStorage.getItem(BACKUP_KEYS.bookmarks)||'null');
+  if(Array.isArray(savedBookmarks)&&savedBookmarks.length>0)return true;
+  const savedJournal=JSON.parse(localStorage.getItem(BACKUP_KEYS.journal)||'null');
+  if(Array.isArray(savedJournal?.runs)&&savedJournal.runs.length>0)return true;
+ }catch{return true;}
+ return false;
+};
+document.getElementById('export').addEventListener('click',()=>{try{const backup=createBackup({state,bookmarks,journal});if(backupSize(backup)>MAX_BACKUP_BYTES)return toast('Backup is too large to export safely.');download('necroscroll-reader-backup.json',backup);}catch{toast('Backup could not be created.');}});
 document.getElementById('verifyJourney').addEventListener('click',()=>{try{const replayed=replayChoices(state.choices);const verified=JSON.stringify(replayed)===JSON.stringify(state);toast(verified?'Journey replay verified: '+state.choices.length+' choices reproduce this exact story state.':'Replay mismatch: the visible journey differs from the recorded choices.');}catch(error){toast('Journey verification failed: '+error.message);}});
 render();
 
@@ -199,8 +328,22 @@ for(const id of ['tapCasting','readingMode'])document.getElementById(id).addEven
 document.getElementById('fontDown').addEventListener('click',()=>{readerScale=Math.max(0.9,Math.round((readerScale-0.1)*10)/10);persistReaderPrefs();});
 document.getElementById('fontUp').addEventListener('click',()=>{readerScale=Math.min(1.5,Math.round((readerScale+0.1)*10)/10);persistReaderPrefs();});
 document.getElementById('importJourney').addEventListener('change',async e=>{
-  try{const file=e.target.files[0];if(!file)return;if(file.size>100000)throw new Error('Maximum journey size is 100 KB.');const raw=JSON.parse(await file.text());const verified=replayChoices(raw.choices);if(raw.current!==verified.current)throw new Error('Journey scene does not match its choices.');const previous=structuredClone(state);undoable('Journey imported',()=>{state=previous;render(true);});state=verified;render(true);toast('Journey restored from verified choices.');}
-  catch(error){toast('Import rejected: '+error.message);}finally{e.target.value='';}
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>MAX_BACKUP_BYTES)throw new Error('Backup is larger than 1 MB.');
+  let raw;try{raw=JSON.parse(await file.text());}catch{throw new Error('The file is not valid JSON.');}
+  const parsed=parseBackup(raw);if(!parsed.ok)throw new Error(parsed.error);
+  if(hasSavedProgress()){
+   const message=parsed.kind==='backup'?'Replace this journey, its bookmarks and ending journal with the backup? Export your current data first if you need it.':'Replace this journey with the legacy journey? Your bookmarks and ending journal will stay as they are.';
+   if(!confirm(message)){toast('Restore cancelled. Your current journey is unchanged.');return;}
+  }
+  const restored=restoreBackup(localStorage,parsed);if(!restored.ok)throw new Error(restored.error);
+  state=restored.journey;
+  if(restored.kind==='backup'){bookmarks=restored.bookmarks;journal=restored.journal;journalNotice='';}
+  suppressJournalRecord=true;try{render(true);}finally{suppressJournalRecord=false;}
+  toast(restored.kind==='backup'?'Backup restored: journey, bookmarks and journal.':'Legacy journey restored. Bookmarks and journal were left unchanged.');
+ }catch(error){toast('Restore rejected: '+error.message);}
+ finally{e.target.value='';}
 });
 document.getElementById('testDeduction').addEventListener('click',()=>{
  const result=deductionFor(state,deduction.interpretation,deduction.pins);deductionMessage=deductionResponse(result);

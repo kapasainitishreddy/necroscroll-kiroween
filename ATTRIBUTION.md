@@ -62,3 +62,17 @@ The following references informed design decisions only. No paper text, figures,
 - Michael Mateas and Andrew Stern, “Structuring Content in the Façade Interactive Drama Architecture,” AIIDE 2005. DOI: https://doi.org/10.1609/aiide.v1i1.18722 ; author-hosted PDF: https://users.soe.ucsc.edu/~michaelm/publications/mateas-aiide2005.pdf . It informed the use of small authored scene/data records with explicit runtime preconditions. NecroScroll does not implement Façade’s beat sequencer, drama manager, social games or natural-language system, and no such claim is made. The paper’s copyright line is AAAI 2005; no open license was verified, so it is cited for ideas only.
 - inkle/ink, https://github.com/inkle/ink , MIT License, Copyright (c) 2025 inkle Ltd., verified through the GitHub license API. Design comparison for authored branching narrative only. No ink runtime, compiler, story format or source was adopted.
 - videlais/simple-qbn, https://github.com/videlais/simple-qbn , MIT License, Copyright (c) 2021 Dan Cox, verified through the GitHub license API. Design comparison for quality/precondition-based narrative only. No code was copied.
+## Two Testimonies research and presentation scope (added 2026-12-02)
+
+The optional Two Testimonies layer uses original prose and the existing replay model. No engine, story format, paper text, third-party code or third-party assets were imported.
+
+- Wardrip-Fruin, Mateas, Dow and Sali, “Agency Reconsidered,” DiGRA 2009, https://dl.digra.org/index.php/dl/article/view/369 (DOI 10.26503/dl.v2009i1.369). Applied as design guidance: an optional action appears only when the replay supports the player's earned knowledge, and the interface states what changes. No text or code reused.
+- inkle/ink, https://github.com/inkle/ink , MIT License, Copyright (c) 2025 inkle Ltd. Narrative-state reference only; no ink runtime, compiler, format or source was adopted.
+- Seance, https://devpost.com/software/seance , is a presentation reference only for the legibility of a second account. No code, prose, visual assets or other material was copied, and no license is claimed.
+## Ferryman’s Keepsake research and wording (added 2026-12-02)
+
+The keepsake is original code, layout and prose. It uses no third-party text, code, images or fonts. The following are design references only; all descriptions here are original and no reference wording is reproduced.
+
+- Wardrip-Fruin, Mateas, Dow and Sali, “Agency Reconsidered,” DiGRA 2009, https://dl.digra.org/index.php/dl/article/view/369 (DOI 10.26503/dl.v2009i1.369). The keepsake limits its account to actions supported by the replayed run, rather than presenting imagined or unearned possibilities.
+- *Trail of Secrets* by Grumelkeks and Tobinotron, GitHub Game Off 2024, https://grumelkeks.itch.io/trail-of-secrets . Its repeated runs and hidden finales informed the decision to keep each downloaded keepsake exclusive to the crossing that earned it. No code, prose, art, levels or other assets were reused.
+- Virgil, *Aeneid* Book VI, reference text at https://www.poetryintranslation.com/PITBR/Latin/VirgilAeneidVI.php . The ferryman and passage-token motif informed the keepsake concept only; no translation is quoted, embedded or adapted.
