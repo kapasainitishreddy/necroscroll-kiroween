@@ -69,6 +69,7 @@ Node 20+. No login, AI API or payments required for the included story.
 - **Ferryman’s Keepsake:** each verified journal run can open a compact, spoiler-safe keepsake with its real ending, ordered scenes, exact choices and the run’s Letter from Orris when earned. Download it as a self-contained, print-friendly HTML ticket that opens offline with no scripts, external assets or other endings.
 - **Reader backup:** Export backup downloads a versioned JSON file containing the journey, valid bookmarks and verified terminal journal. Restore validates everything before asking to replace saved progress, writes and reads back all keys before updating the UI, and rolls back earlier writes if a later key fails. Older journey-only JSON still restores only the journey; preferences and deduction pins are excluded.
 - **How to play and finishing:** a brief, spoiler-free help note at the start states how many choices are waiting and how the current controls work (Tab with Enter or Space, tap, hold for 0.7 seconds, or tap-to-cast). It never names a choice, scene or ending. After a final ending, one action reveals and focuses the earned letter and keepsake; chapter endings that continue do not show it.
+- **Earned-route comparison:** in the Ending journal, pick two finished runs (or use the same-ending shortcut) to see where their choices part, where they meet again, and which recorded consequences, memories, closing lines and letters differ. Download it as plain text containing only those two runs.
 - **Route transcript:** a plain-text record of the scenes read and exact choices made on this journey only, from the ending card or Reader options. It ends with numbered replay steps, notes which steps use Ghost Ink, testimonies, the deduction board or the waiting-name button, and keeps a given memory struck out as the page does.
 - **Text size:** reader text size can be adjusted and persists locally.
 - **Verify Journey Replay:** recomputes the current state from the recorded choices and reports whether the result matches. This is a deterministic integrity check, not an AI playtest or proof that every possible path is bug-free.
@@ -123,6 +124,9 @@ Test files in `tests/`:
 - `tests/necroscroll-route-transcript.test.mjs`
 - `tests/necroscroll-submission-polish-ui.test.mjs`
 - `tests/necroscroll-submission-polish.browser.cjs` (local Playwright acceptance)
+- `tests/necroscroll-route-compare.test.mjs`
+- `tests/necroscroll-route-compare-ui.test.mjs`
+- `tests/necroscroll-route-compare.browser.cjs` (local Playwright acceptance)
 - `tests/necroscroll-letters.test.mjs`
 - `tests/necroscroll-letters-ui.test.mjs`
 - `tests/necroscroll-letters.browser.cjs` (local Playwright acceptance)

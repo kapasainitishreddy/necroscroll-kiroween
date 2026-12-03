@@ -6,6 +6,7 @@ import {createBackup,parseBackup,restoreBackup,backupSize,MAX_BACKUP_BYTES,BACKU
 import {letterForRun} from './letters.js';
 import {keepsakeForRun,keepsakeHtml} from './keepsake.js';
 import {routeTranscript} from './route-transcript.js';
+import {compareEarnedRoutes,comparisonText,describePlace} from './route-compare.js';
 registerCues({pageTurn:'assets/audio/page-turn.ogg',chapterOpen:'assets/audio/chapter-open.ogg',memoryGone:'assets/audio/memory-gone.ogg',lightLow:'assets/audio/light-low.ogg',memoryReturn:'assets/audio/memory-return.ogg'});
 installAudioToggle();
 const key='kiroween.necroscroll.chapter1.v1';let state=validateSaved(load(key,initial()));
@@ -206,7 +207,9 @@ function renderJournal(){
   li.append(title,meta,scenesWrap,clues,keepsakeButton,preview);return li;
  }));
  const comparison=document.getElementById('journalComparison');if(!comparison)return;
+ const routeHost=document.getElementById('routeComparison');if(routeHost)routeHost.replaceChildren();
  if(journal.runs.length<2){comparison.replaceChildren();return;}
+ renderSameEndingPair();
  if(!journal.runs.some(run=>run.id===journalSelection.a))journalSelection.a=journal.runs[0].id;
  if(!journal.runs.some(run=>run.id===journalSelection.b)||journalSelection.b===journalSelection.a)journalSelection.b=journal.runs.find(run=>run.id!==journalSelection.a)?.id||null;
  fillRunSelect(document.getElementById('journalRunA'),journal.runs,journalSelection.a);
@@ -223,6 +226,51 @@ function renderJournal(){
   comparisonLine('Clues only in A',result.cluesOnlyA.map(clueTitle).join('; ')),
   comparisonLine('Clues only in B',result.cluesOnlyB.map(clueTitle).join('; '))
  );
+ if(routeHost)renderRouteComparison(routeHost,a,b);
+}
+/** Offer the first pair of saved runs that reached the same ending; both come from the verified journal. */
+function sameEndingPair(){
+ for(let i=0;i<journal.runs.length;i++)for(let j=i+1;j<journal.runs.length;j++)if(journal.runs[i].ending===journal.runs[j].ending&&compareEarnedRoutes(journal.runs[i],journal.runs[j]))return [journal.runs[i],journal.runs[j]];
+ return null;
+}
+function renderSameEndingPair(){
+ const button=document.getElementById('sameEndingPair');if(!button)return;
+ const pair=sameEndingPair();button.hidden=!pair;if(!pair)return;
+ const label=run=>journal.runs.indexOf(run)+1;
+ button.textContent=`Compare runs ${label(pair[0])} and ${label(pair[1])}: both reached ${pair[0].ending}`;
+ button.onclick=()=>{journalSelection.a=pair[0].id;journalSelection.b=pair[1].id;renderJournal();const heading=document.getElementById('routeComparisonTitle');if(heading){heading.scrollIntoView({behavior:reducedMotion()?'auto':'smooth',block:'start'});heading.focus({preventScroll:true});}};
+}
+/** Read-only explanation of where two earned runs part, where they meet again and what differs. DOM text only. */
+function renderRouteComparison(host,runA,runB){
+ const model=compareEarnedRoutes(runA,runB);
+ const labels={a:'Run '+(journal.runs.indexOf(runA)+1),b:'Run '+(journal.runs.indexOf(runB)+1)};
+ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
+ const heading=el('h3','How these two runs differ','route-compare-title');heading.id='routeComparisonTitle';heading.tabIndex=-1;
+ if(!model){host.replaceChildren(heading,el('p','These runs could not both be verified, so no route comparison is shown.'));return;}
+ const summary=el('p',model.sameEnding?`${labels.a} and ${labels.b} both reached ${model.a.ending}, by ${model.a.choices} and ${model.b.choices} choices.`:`${labels.a} reached ${model.a.ending}; ${labels.b} reached ${model.b.ending}.`,'route-summary');
+ const opening=el('p',model.sharedSteps?`The first ${model.sharedSteps} ${model.sharedSteps===1?'choice is':'choices are'} identical. They part at step ${model.divergence.step}, at ${describePlace(model.divergence)}.`:`They part at the first choice, at ${describePlace(model.divergence)}.`);
+ const branches=el('div',undefined,'route-branches');
+ for(const [label,steps] of [[labels.a,model.branchA],[labels.b,model.branchB]]){
+  const col=el('section',undefined,'route-branch');col.append(el('h4',`${label} after parting`));
+  const ol=el('ol');for(const step of steps){const li=el('li');li.append(el('strong',`Step ${step.step} · ${step.from}`),el('span',`${step.choice}${step.note} → ${step.to}`,'route-choice'));ol.append(li);}
+  if(!steps.length)ol.append(el('li','No further choices.'));
+  col.append(ol);branches.append(col);
+ }
+ const rejoin=model.rejoin?el('p',`They meet again: ${labels.a} at ${describePlace(model.rejoin.a)} after ${model.rejoin.stepsA} ${model.rejoin.stepsA===1?'step':'steps'}, ${labels.b} at ${describePlace(model.rejoin.b)} after ${model.rejoin.stepsB} ${model.rejoin.stepsB===1?'step':'steps'}.`+(model.rejoin.sharedAfter.length?` Both then chose: ${model.rejoin.sharedAfter.map(s=>s.choice).join('; ')}.`:'')+(model.rejoin.partsAgain?` They part again at ${labels.a} step ${model.rejoin.partsAgain.stepA} and ${labels.b} step ${model.rejoin.partsAgain.stepB}.`:''),'route-rejoin'):el('p','They do not reach a common scene after parting.','route-rejoin');
+ const consequences=el('ul',undefined,'route-diffs');
+ for(const o of model.outcomes){const li=el('li',undefined,'route-diff');li.append(el('strong',o.label+': '),document.createTextNode(`${labels.a} ${o.a} / ${labels.b} ${o.b}`));consequences.append(li);}
+ if(!model.outcomes.length)consequences.append(el('li','No recorded consequence differs.'));
+ const memories=el('ul',undefined,'route-memories');
+ for(const m of model.memories){const li=el('li',undefined,m.differs?'route-diff':'');li.append(el('strong',m.name+': '),document.createTextNode(m.differs?`differs, ${labels.a} ${m.a} / ${labels.b} ${m.b}`:`${m.a} in both`));memories.append(li);}
+ const parts=[heading,summary,opening,branches,rejoin,el('h4','Consequences that differ'),consequences,el('h4','Memories'),memories];
+ if(model.closing){const closing=el('div',undefined,'route-closing route-diff');closing.append(el('h4','How the final scene closes'),el('p',`${labels.a}: ${model.closing.a}`),el('p',`${labels.b}: ${model.closing.b}`));parts.push(closing);}
+ const letters=el('div',undefined,'route-letters'+(model.letter.same?'':' route-diff'));
+ letters.append(el('h4',model.letter.same?'Letter from Orris: the same in both runs':'Letter from Orris: the letters differ'));
+ for(const [label,side] of [[labels.a,model.a],[labels.b,model.b]]){const q=el('blockquote');q.append(el('strong',`${label} · ${side.letter.sender}`),el('p',side.letter.text));letters.append(q);}
+ parts.push(letters);
+ const dl=el('button','Download comparison (.txt)','btn ghost route-download');dl.type='button';
+ dl.addEventListener('click',()=>download(`necroscroll-comparison-${labels.a.slice(4)}-${labels.b.slice(4)}.txt`,comparisonText(model,labels),'text/plain'));
+ parts.push(dl);host.replaceChildren(...parts);
 }
 function renderSceneIndex(){
  const ol=document.getElementById('sceneIndexBody');if(!ol)return;
