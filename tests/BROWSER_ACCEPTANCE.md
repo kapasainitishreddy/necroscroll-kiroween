@@ -200,3 +200,18 @@ SAMPLE_PREVIEW_BROWSER_OK collapsed no-spoilers-on-load consent focus letters st
 ```
 
 On load and after opening the panel, no spoiler text is in the page. After **Show the spoilers**, the two real step-24 choices and both letters appear and focus is on the comparison heading. Every `localStorage` key and value, the journal count, the journal list and the story DOM must be unchanged. Escape and Close preview remove the spoilers and return focus to the toggle; reload shows nothing until asked again. Not executed in this sandbox.
+## Reader notebook
+
+`necroscroll-reader-notebook.browser.cjs` checks the Index of Orris reader notebook at 390×844 with touch and reduced motion:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-reader-notebook.browser.cjs
+```
+
+Expected final line:
+
+```text
+READER_NOTEBOOK_BROWSER_OK enter add-note markup-as-text reload return edit undo-stale export delete keyboard-focus storage-isolated
+```
+
+Enter the story by keyboard to **What Will You Wake?**, add a note containing `<b>`/`<i>` and verify it renders as text while only `necroscroll.readerNotes.v1` changes. Reload and confirm the note returns, jump back to its scene, edit it, then add a second note on The Last Bell. Undo past the casting: its title, note and selector option must disappear while the earned note remains. The downloaded `.txt` must contain only the earned note and no unvisited/faded titles; export writes no storage. Delete returns to the clear empty state, disables export and leaves focus on the scene picker. Checks 390px overflow and page errors. Not executed in this sandbox.
