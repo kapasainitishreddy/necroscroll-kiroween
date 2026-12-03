@@ -33,7 +33,7 @@ test('a fresh journey is saved before display, undo or testimony reset, with quo
 
 test('the cache token is bumped for the restart guard', () => {
   assert.match(sw, /const CACHE="necroscroll-[0-9a-f]+"/);
-  assert.ok(!sw.includes('necroscroll-5080390cfe4e'));
+  assert.ok(!sw.includes('necroscroll-a7a5ef4f07ff'));
 });
 
 test('the real browser entry regression covers cancel, failed write and confirmed restart', () => {

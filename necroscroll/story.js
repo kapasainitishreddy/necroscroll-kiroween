@@ -27,12 +27,13 @@ export const scenes={
  c3_price:{number:'18',image:4,chapter:3,eyebrow:'THE COST IS COUNTED',title:'What Is No Longer',text:'',quote:'The bargain took what it was owed.',choices:[{id:'accept',label:'Walk forward',next:'c3_underside'}]},
  c3_underside:{number:'19',image:5,chapter:3,eyebrow:'THE REGISTRAR’S HOUR',title:'The Debt That Cannot Close',text:'',quote:'Even the collectors collect something.',choices:[{id:'challenge',label:'Challenge the Registrar',next:'c3_reckoning'},{id:'listen',label:'Listen to his confession',next:'c3_reckoning',req:'memory:voice'},{id:'submit',label:'Accept the closed account',next:'c3_reckoning'},{id:'releaseRegistrar',label:'Enter the Registrar’s name in his own ledger',next:'c3_release',deduction:'release-registrar',effect:{registrarFreed:true}}]},
  c3_release:{number:'19B',image:5,chapter:3,route:true,eyebrow:'THE COLLECTOR’S RELEASE',title:'The Name Beneath the Question',text:'Silas wrote the Registrar’s name in the empty entry. The clerk did not vanish. He simply stopped being a clerk. For the first time, the ledger held a name that was not a debt, and the bell above them rang a note neither man had heard before.',quote:'The account was never closed. It was answered.',choices:[{id:'return',label:'Return to the reckoning',next:'c3_reckoning'}]},
- c3_reckoning:{number:'20',image:6,chapter:3,eyebrow:'THE FINAL CHOICE',title:'How Orris Will Remember',text:'The Registrar laid his quill across three empty lines. Silas could leave without a name, let the bells speak it, or take the ledger with him. He set a finger on the page. The ink would dry before the next bell.',quote:'Some prices are paid not once, but always.',choices:[{id:'silence',label:'Accept silence and go unnamed',next:'c3_end_silence'},{id:'chorus',label:'Let the city remember you',next:'c3_end_chorus'},{id:'debt',label:'Carry the ledger forward',next:'c3_end_debt'}]},
+ c3_reckoning:{number:'20',image:6,chapter:3,eyebrow:'THE FINAL CHOICE',title:'How Orris Will Remember',text:'The Registrar laid his quill across three empty lines. Silas could leave without a name, let the bells speak it, or take the ledger with him. He set a finger on the page. The ink would dry before the next bell.',quote:'Some prices are paid not once, but always.',choices:[{id:'silence',label:'Accept silence and go unnamed',next:'c3_end_silence'},{id:'chorus',label:'Let the city remember you',next:'c3_end_chorus'},{id:'debt',label:'Carry the ledger forward',next:'c3_end_debt'},{id:'waitingName',label:'Read the waiting name',next:'c3_waiting_name',waitingName:true}]},
+ c3_waiting_name:{number:'20B',image:6,chapter:3,route:true,eyebrow:'THE NAME THAT WAITED',title:'The Name That Waited',text:'A folded slip waited beneath the bell. The city’s official ledger had left a space beside it. A name written without its owner’s leave became a debt; left unwritten, it remained a life. Silas could speak it, or leave it for the voice that owned it.',quote:'A name is not a debt until someone writes it down.',choices:[{id:'speakName',label:'Speak the name aloud',next:'c3_reckoning',effect:{unclaimedName:'spoken'}},{id:'leaveName',label:'Leave it for its owner',next:'c3_reckoning',effect:{unclaimedName:'left'}}]},
  c3_end_silence:{number:'21',image:7,chapter:3,eyebrow:'ENDING / THE SILENT PRICE',title:'Peace Without Memory',text:'',quote:'The bell rang once. Then it did not ring again.',ending:'The Silent Price'},
  c3_end_chorus:{number:'21',image:7,chapter:3,eyebrow:'ENDING / THE LIVING CHORUS',title:'Named Among the Dead',text:'',quote:'The dead speak your name now, and the living listen.',ending:'The Living Chorus'},
  c3_end_debt:{number:'21',image:7,chapter:3,eyebrow:'ENDING / THE LEDGER’S HEIR',title:'The City That Chooses',text:'',quote:'You became the bridge. The dead and the living walk across you now.',ending:'The Ledger’s Heir'}
 };
-export const initial=()=>({current:'arrival',visited:['arrival'],choices:[],energy:3,memories:3,omen:false,truth:null,summon:false,phase:false,mercy:null,freedom:null,seenName:false,ch1:null,ch2:null,offered:null,ahead:false,reclaimed:false,learned:false,mother:false,adaPage:false,burned:false,completed:false,margin:false,registrarFreed:false,witness:null});
+export const initial=()=>({current:'arrival',visited:['arrival'],choices:[],energy:3,memories:3,omen:false,truth:null,summon:false,phase:false,mercy:null,freedom:null,seenName:false,ch1:null,ch2:null,offered:null,ahead:false,reclaimed:false,learned:false,mother:false,adaPage:false,burned:false,completed:false,margin:false,registrarFreed:false,witness:null,unclaimedName:null});
 export const hasChoice=(s,id)=>!!scenes[s.current]?.choices?.some(c=>c.id===id);
 /** Clues are derived only from replayed choices and flags, never trusted from saved UI state. */
 export const CLUES={
@@ -99,6 +100,8 @@ export function available(state,option){
  if(option.id==='releaseRegistrar'&&state.registrarFreed===true)return false;
  if(option.testimony)return state.witness==null&&testimoniesEarned(state);
  if((option.id==='witnessNote'||option.id==='witnessSilence')&&state.witness!=null)return false;
+ if(option.waitingName)return (state.witness==='note'||state.registrarFreed===true)&&state.unclaimedName==null;
+ if((option.id==='speakName'||option.id==='leaveName')&&state.unclaimedName!=null)return false;
  if(option.req==='summon')return state.summon===true;
  if(option.req==='kind')return state.mother===true||state.truth===true||state.seenName===true||(state.summon&&state.mercy===true&&state.freedom===true);
  if(option.req?.startsWith('clue:'))return hasClue(state,option.req.substring(5));
@@ -142,6 +145,12 @@ export function validateSaved(raw) {
 }
 export function rewind(state) { return replayChoices(state.choices.slice(0, -1)); }
 const registrarCoda=state=>state.registrarFreed?' Behind him, the Registrar wrote his own name at last.':'';
+const WAITING_CODAS={
+ c3_end_silence:{spoken:' In the silence, the spoken name is the only sound.',left:' In the silence, the name waits without being spent.'},
+ c3_end_chorus:{spoken:' The chorus makes room for the spoken name.',left:' The chorus leaves one voice unclaimed.'},
+ c3_end_debt:{spoken:' The ledger records the name at last, and closes.',left:' The ledger carries an empty space that no hand can close.'}
+};
+const waitingCoda=(id,state)=>WAITING_CODAS[id]?.[state.unclaimedName]||'';
 export function sceneText(id, state) {
   if (id === 'c2_return') {
     const open = state.ch1 === 'ending_regent' ? 'The crown sat heavy on the city, and the dead who served it did not look up.' : state.ch1 === 'ending_truth' ? 'The cathedral doors stood open and the dead came and went as they pleased.' : state.summon ? 'Ada’s empty vambrace lay by the gate, the name inside it dull now.' : 'Without a throne to rule from, the city simply waited to see what Silas would do.';
@@ -183,15 +192,15 @@ export function sceneText(id, state) {
   }
   if (id === 'c3_end_silence') {
     const path = state.ch2 === 'c2_end_closed' ? 'Silas signed the account closed a second time. The ledger became dust. The bell hung silent. Orris had forgotten twice now, and the forgetting was complete.' : state.ch2 === 'c2_end_keeper' ? 'Silas closed the ledger and sealed the archive. The seventh shelf fell dark. The dead would no longer be named or remembered; the price was too high.' : state.ch2 === 'c2_end_forgiven' ? 'Silas shut the doors. The dead returned to their graves. The bargain was paid in silence. No one would know what he had given, or what he had taken away.' : 'The bell rang once. Then it did not ring again.';
-    return path + ' ' + scenes.c3_end_silence.text + registrarCoda(state);
+    return path + ' ' + scenes.c3_end_silence.text + registrarCoda(state) + waitingCoda('c3_end_silence',state);
   }
   if (id === 'c3_end_chorus') {
     const path = state.ch2 === 'c2_end_closed' ? 'The city’s forgetting broke like glass. Every name the bell had carried came back at once—the dead spoke through the city’s streets, and Silas was named among them, the one who remembered for everyone else.' : state.ch2 === 'c2_end_keeper' ? 'The ledger fell open of its own accord. Every page, every name, every voice rose as one chorus. And among them, Silas heard his own name called by the dead he had honored.' : state.ch2 === 'c2_end_forgiven' ? 'The doors burst open. The dead filled the streets with their voices, naming and being named. Silas stood at the center of that chorus, and they named him as the bridge between the two worlds.' : 'The dead speak your name now, and the living listen.';
-    return path + ' ' + scenes.c3_end_chorus.text + registrarCoda(state);
+    return path + ' ' + scenes.c3_end_chorus.text + registrarCoda(state) + waitingCoda('c3_end_chorus',state);
   }
   if (id === 'c3_end_debt') {
     const path = state.ch2 === 'c2_end_closed' ? 'The ledger reformed itself in Silas’s hands. The city had forgotten, but the forgetting had to be recorded. He became the keeper of absences—a walking archive of everything Orris had chosen to lose.' : state.ch2 === 'c2_end_keeper' ? 'Silas took the ledger forward. The seventh shelf became the eighth, the ninth, spreading through the city like roots. He was no longer the Keeper. He was the ledger itself, and the city grew around him.' : state.ch2 === 'c2_end_forgiven' ? 'The archive opened into something larger—not just a building, but a living space where the dead and the living could speak to each other. Silas became the threshold. The bridge. The place where the two worlds touched.' : 'You became the bridge. The dead and the living walk across you now.';
-    return path + ' ' + scenes.c3_end_debt.text + registrarCoda(state);
+    return path + ' ' + scenes.c3_end_debt.text + registrarCoda(state) + waitingCoda('c3_end_debt',state);
   }
   return scenes[id]?.text || '';
 }
@@ -295,7 +304,7 @@ export function unwrittenRoads(state){
   if(!record||!scene||record.from!==prefix.current)break;
   const options=(scene.choices||[]).filter(option=>available(prefix,option));
   if(!options.some(option=>option.id===record.id))break;
-  const alternatives=options.filter(option=>option.id!==record.id&&!option.deduction&&!option.testimony).map(option=>({id:option.id,label:option.label,hold:!!option.hold}));
+  const alternatives=options.filter(option=>option.id!==record.id&&!option.deduction&&!option.testimony&&!option.waitingName).map(option=>({id:option.id,label:option.label,hold:!!option.hold}));
   if(alternatives.length)roads.push({step,scene:prefix.current,number:scene.number,chapter:scene.chapter||1,title:scene.title,chosen:record.label,alternatives});
   const next=choose(prefix,record.id);
   if(next===prefix)break;

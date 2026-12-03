@@ -102,3 +102,18 @@ SCENE_NAV_BROWSER_OK mobile keyboard jump first-occurrence resume faded-safe sto
 ```
 
 It opens the index, jumps with Enter to the first occurrence of an earlier scene, verifies focus, resumes to the actual latest heading, checks faded entries are static and title-safe, and asserts journey/bookmark/journal bytes are unchanged. Not executed in this sandbox.
+## The Name That Waited
+
+`necroscroll-waiting-name.browser.cjs` exercises the optional Chapter Three scene at 390×844 with reduced motion and the supported Enter-key path for hold-to-cast choices:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-waiting-name.browser.cjs
+```
+
+Expected final line:
+
+```text
+WAITING_NAME_BROWSER_OK keyboard earned-path optional-scene coda replay journal
+```
+
+It earns the witness note, reaches the reckoning, opens the optional scene once, speaks the name, verifies the ending coda and terminal journal, and reloads to confirm the replayed outcome. Not executed in this sandbox.

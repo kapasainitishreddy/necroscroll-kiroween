@@ -44,7 +44,7 @@ test('index jump styling keeps the current identity and touch targets', () => {
 
 test('the cache token is bumped for scene navigation', () => {
   assert.match(sw, /const CACHE="necroscroll-[0-9a-f]+"/);
-  assert.ok(!sw.includes('necroscroll-5080390cfe4e'));
+  assert.ok(!sw.includes('necroscroll-a7a5ef4f07ff'));
 });
 
 test('a mobile keyboard browser scenario is shipped', () => {
