@@ -87,3 +87,18 @@ BACKUP_BROWSER_OK download fresh-restore bookmark journal legacy cancel malforme
 ```
 
 It verifies the restored bookmark and terminal journal after reload, legacy journey-only restore with confirm/cancel, malformed-file rejection, and a simulated last-key quota failure that must leave every saved key byte-identical. The flow uses the real Ghost Ink route and deduction board to build the terminal run, saves the actual download with `download.saveAs`, and checks legacy restores by comparing bookmark/journal bytes. Local Chromium passed after these corrections; the script was also syntax-checked here.
+## Index of Orris scene navigation
+
+`necroscroll-scene-navigation.browser.cjs` checks the visited-scene jump controls at 390×844 with reduced motion:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-scene-navigation.browser.cjs
+```
+
+Expected final line:
+
+```text
+SCENE_NAV_BROWSER_OK mobile keyboard jump first-occurrence resume faded-safe storage-unchanged
+```
+
+It opens the index, jumps with Enter to the first occurrence of an earlier scene, verifies focus, resumes to the actual latest heading, checks faded entries are static and title-safe, and asserts journey/bookmark/journal bytes are unchanged. Not executed in this sandbox.

@@ -126,3 +126,9 @@ body.reading-mode[data-product="necroscroll"]::after{display:none}
 @media(max-width:720px){.hero-start{width:min(100%,320px);min-height:50px;margin:4px auto 16px}}
 
 .reader-opts-note{flex-basis:100%;font-size:11px;color:#9eb49f;line-height:1.6;margin:4px 0 0;text-align:center}
+
+/* Index of Orris jump controls: native buttons that only navigate the existing scroll. */
+#sceneIndexBody .index-jump{display:block;width:100%;min-height:44px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#sceneIndexBody .index-jump:hover{background:#ffffff08;color:#d9e8e4}
+#sceneIndexBody .index-jump:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#sceneIndexBody li{margin:2px 0}
