@@ -147,3 +147,25 @@ KEEPSAKE_BROWSER_OK earned-run spoiler-safe legacy offline-html reload
 ```
 
 At 390×844 with reduced motion, it asserts the preview shows the verified ending, real scene/choice counts, an exact choice label and the earned Letter from Orris, while excluding other endings and unvisited scene titles. The downloaded `ferrymans-keepsake.html` is saved with `download.saveAs`, checked for script/link/external URLs, then opened through `file://` with request tracking: it must render the same ending and make **no HTTP requests**. A browser-side module check also verifies a legacy run without `id`/`ending` still derives a keepsake and a forged ending is refused. The run remains available after reload and the page has no horizontal overflow. Not executed in this sandbox.
+## Submission polish: help, finishing and route transcripts
+
+`necroscroll-submission-polish.browser.cjs` uses the same local setup:
+
+```sh
+BASE_URL=http://127.0.0.1:8080 node tests/necroscroll-submission-polish.browser.cjs
+```
+
+Expected final line:
+
+```text
+POLISH_BROWSER_OK help focus hold-tap no-spoilers chapter-continue keepsake-action read-only transcript reload
+```
+
+At 390×844 with touch and reduced motion, the script checks several things:
+
+- The How to play note reports the real choice count, names no choice and mentions no ending, letter or keepsake.
+- **Go to the current choice** moves focus to a real choice.
+- The help text follows hold and tap-to-cast controls.
+- A continuing chapter ending shows the route download but no letter or keepsake action.
+
+After a keyboard path to The Living Chorus, **Read your letter and keepsake** opens the journal, reveals `#keepsake-0` and `#letter-card-0` and focuses the keepsake toggle, with byte-identical storage. Both transcript downloads are saved and must match. They contain the ending, exact choices and replay notes, and no other endings or unvisited scenes. A reload keeps the action working. Not executed in this sandbox.
