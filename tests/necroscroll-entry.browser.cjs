@@ -16,7 +16,7 @@ const SAVE_KEY = 'kiroween.necroscroll.chapter1.v1';
 const JOURNAL_KEY = 'necroscroll.journal.v1';
 const BOOKMARK_KEY = 'necroscroll.bookmarks.v1';
 
-async function latestHeading(page) {
+function latestHeading(page) {
   return page.locator('#story article').last().locator('h2');
 }
 async function openReaderOptions(page) {
