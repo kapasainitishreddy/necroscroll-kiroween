@@ -22,7 +22,17 @@ test('reader options export and restore a versioned backup with explicit replace
 
 test('the cache token is bumped for the backup shell', () => {
   assert.match(sw, /const CACHE="necroscroll-[0-9a-f]+"/);
-  assert.ok(!sw.includes('necroscroll-2813ffe5e63b'));
+  assert.ok(!sw.includes('necroscroll-ece28248c49a'));
+});
+
+test('replacement confirmation depends on real progress, not an empty journey key', () => {
+  const start = app.indexOf('const hasSavedProgress');
+  const end = app.indexOf('document.getElementById(\'export\')', start);
+  const block = app.slice(start, end);
+  assert.ok(block.includes('savedJourney?.choices'));
+  assert.ok(block.includes('savedBookmarks'));
+  assert.ok(block.includes('savedJournal?.runs'));
+  assert.ok(!block.includes('getItem(k)!==null'), 'mere key presence must not trigger confirmation');
 });
 
 test('a local Chromium transfer test covers download, fresh restore, legacy, malformed and rollback', () => {

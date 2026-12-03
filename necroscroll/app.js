@@ -223,7 +223,18 @@ function reset(){const previous=structuredClone(state);undoable('New journey sta
 document.getElementById('bookmarkHere').addEventListener('click',()=>{const before=validBookmarks(bookmarks,state).length;bookmarks=addBookmark(bookmarks,state);save('necroscroll.bookmarks.v1',bookmarks);renderBookmarks();toast(bookmarks.length>before?'Bookmarked.':'Already bookmarked, or the limit of 8 is reached.');});
 document.getElementById('startReading').addEventListener('click',goToLatestScene);
 document.getElementById('restart').addEventListener('click',reset);
-const hasSavedProgress=()=>{if(state.choices.length>0||validBookmarks(bookmarks,state).length>0||journal.runs.length>0)return true;try{return [BACKUP_KEYS.journey,BACKUP_KEYS.bookmarks,BACKUP_KEYS.journal].some(k=>localStorage.getItem(k)!==null);}catch{return true;}};
+const hasSavedProgress=()=>{
+ if(state.choices.length>0||bookmarks.length>0||journal.runs.length>0)return true;
+ try{
+  const savedJourney=JSON.parse(localStorage.getItem(BACKUP_KEYS.journey)||'null');
+  if(Array.isArray(savedJourney?.choices)&&savedJourney.choices.length>0)return true;
+  const savedBookmarks=JSON.parse(localStorage.getItem(BACKUP_KEYS.bookmarks)||'null');
+  if(Array.isArray(savedBookmarks)&&savedBookmarks.length>0)return true;
+  const savedJournal=JSON.parse(localStorage.getItem(BACKUP_KEYS.journal)||'null');
+  if(Array.isArray(savedJournal?.runs)&&savedJournal.runs.length>0)return true;
+ }catch{return true;}
+ return false;
+};
 document.getElementById('export').addEventListener('click',()=>{try{const backup=createBackup({state,bookmarks,journal});if(backupSize(backup)>MAX_BACKUP_BYTES)return toast('Backup is too large to export safely.');download('necroscroll-reader-backup.json',backup);}catch{toast('Backup could not be created.');}});
 document.getElementById('verifyJourney').addEventListener('click',()=>{try{const replayed=replayChoices(state.choices);const verified=JSON.stringify(replayed)===JSON.stringify(state);toast(verified?'Journey replay verified: '+state.choices.length+' choices reproduce this exact story state.':'Replay mismatch: the visible journey differs from the recorded choices.');}catch(error){toast('Journey verification failed: '+error.message);}});
 render();

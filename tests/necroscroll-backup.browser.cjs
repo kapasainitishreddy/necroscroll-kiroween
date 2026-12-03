@@ -33,15 +33,18 @@ async function openReaderOptions(page) {
   await page.locator('details.reader-opts').evaluate(el => { el.open = true; });
 }
 async function toast(page, pattern) {
-  const el = page.locator('.toast.show');
+  const el = page.locator('.toast', { hasText: pattern });
   await el.waitFor({ state: 'visible', timeout: 7000 });
-  assert.match(await el.textContent(), pattern);
 }
 async function bytes(page) {
   return page.evaluate(keys => Object.fromEntries(Object.entries(keys).map(([name, key]) => [name, localStorage.getItem(key)])), KEYS);
 }
+async function pin(page, title) {
+  const row = page.locator('.evidence-item', { hasText: title });
+  await row.locator('.evidence-pin').click();
+}
 
-async function makeBackup(page) {
+async function makeBackup(page, destination) {
   await page.goto(URL);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
@@ -51,7 +54,23 @@ async function makeBackup(page) {
   await openDetails(page, 'sceneIndex');
   await page.locator('#bookmarkHere').click();
   await page.locator('#bookmarkList li').first().waitFor({ state: 'visible' });
-  for (const id of ['margin', 'return', 'forgive', 'continue', 'enter', 'listen', 'offerVoice', 'accept', 'challenge', 'chorus']) await choose(page, id);
+  // The margin is a Ghost Ink route, not a normal choice button.
+  await page.locator('#story article').last().locator('.ghost-ink-toggle').click();
+  await page.locator('#story article').last().locator('.ghost-route').click();
+  await choose(page, 'return');
+  for (const id of ['forgive', 'continue', 'enter', 'listen', 'offerVoice', 'accept']) await choose(page, id);
+  await page.locator('#story article:last-child h2').filter({ hasText: 'The Debt That Cannot Close' }).waitFor();
+  await page.locator('#openDeduction').click();
+  for (const title of ['The Keeper’s hand', 'The name in the margin']) {
+    await page.locator('.evidence-item', { hasText: title }).waitFor({ state: 'visible' });
+  }
+  await pin(page, 'The Keeper’s hand');
+  await pin(page, 'The name in the margin');
+  await page.locator('input[name="deductionInterpretation"][value="release"]').check();
+  await page.locator('#testDeduction').click();
+  await page.locator('#story article:last-child h2').filter({ hasText: 'The Name Beneath the Question' }).waitFor();
+  await choose(page, 'return');
+  await choose(page, 'chorus');
   await page.locator('#story article:last-child h2').filter({ hasText: 'Named Among the Dead' }).waitFor();
   await openDetails(page, 'endingJournal');
   assert.equal((await page.locator('#journalCount').textContent()).trim(), '1 run');
@@ -60,8 +79,9 @@ async function makeBackup(page) {
     page.waitForEvent('download'),
     page.locator('#export').click()
   ]);
-  const file = await download.path();
-  assert.ok(file, 'actual downloaded backup exists');
+  const file = path.join(destination, 'reader-backup.json');
+  await download.saveAs(file);
+  assert.ok(fs.existsSync(file), 'actual downloaded backup exists');
   return file;
 }
 
@@ -90,7 +110,7 @@ async function restoreInFreshContext(browser, file) {
   try {
     const setup = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const setupPage = await setup.newPage();
-    const backupFile = await makeBackup(setupPage);
+    const backupFile = await makeBackup(setupPage, temp);
     await setup.close();
 
     const { context, page } = await restoreInFreshContext(browser, backupFile);
@@ -110,11 +130,14 @@ async function restoreInFreshContext(browser, file) {
     assert.deepEqual(await bytes(page), restoredBytes, 'cancel leaves all data untouched');
 
     page.once('dialog', dialog => dialog.accept());
+    const beforeLegacy = await bytes(page);
     await page.locator('#importJourney').setInputFiles(legacyFile);
     await toast(page, /Legacy journey restored/);
     assert.equal((await page.locator('#story article').last().locator('h2').textContent()).trim(), 'A Gate Made of Names');
-    assert.match(await page.locator('#bookmarkList').textContent(), /Who Signs For the Dead/);
-    assert.equal((await page.locator('#journalCount').textContent()).trim(), '1 run');
+    const afterLegacy = await bytes(page);
+    assert.notEqual(afterLegacy.journey, beforeLegacy.journey, 'legacy restore replaces the journey');
+    assert.equal(afterLegacy.bookmarks, beforeLegacy.bookmarks, 'legacy restore leaves bookmark bytes untouched');
+    assert.equal(afterLegacy.journal, beforeLegacy.journal, 'legacy restore leaves journal bytes untouched');
 
     // Malformed backup is rejected before any write or confirmation.
     const badFile = path.join(temp, 'bad.json');

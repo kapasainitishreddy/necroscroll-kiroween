@@ -86,4 +86,4 @@ Expected final line:
 BACKUP_BROWSER_OK download fresh-restore bookmark journal legacy cancel malformed rollback
 ```
 
-It verifies the restored bookmark and terminal journal after reload, legacy journey-only restore with confirm/cancel, malformed-file rejection, and a simulated last-key quota failure that must leave every saved key byte-identical. Not executed in this sandbox.
+It verifies the restored bookmark and terminal journal after reload, legacy journey-only restore with confirm/cancel, malformed-file rejection, and a simulated last-key quota failure that must leave every saved key byte-identical. The flow uses the real Ghost Ink route and deduction board to build the terminal run, saves the actual download with `download.saveAs`, and checks legacy restores by comparing bookmark/journal bytes. Local Chromium passed after these corrections; the script was also syntax-checked here.
